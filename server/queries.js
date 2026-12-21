@@ -18,8 +18,13 @@ export async function dataEnd() {
 }
 
 const n = (v) => Number(v) || 0;
-// The public dataset stopped filling `merged` in 2024 while `merged_at` is still set, so check both.
-const MERGED = "(merged = 1 OR merged_at > toDateTime(86400))";
+// How GH Archive records a merged pull request changed in 2025 (docs/data-notes.md):
+// - until 2025-10-08: action 'closed' with merged_at set (the `merged` flag itself is empty after 2023);
+// - from 2025-12-02: a separate action 'merged'.
+// Between the two dates the source has no merge signal at all, so merged counts there are zero.
+export const MERGED_PR = "(action = 'merged' OR (action = 'closed' AND (merged = 1 OR merged_at > toDateTime(86400))))";
+/** Days without any merge signal in the source, as [from, to). */
+export const MERGE_GAP = Object.freeze({ from: "2025-10-09", to: "2025-12-02" });
 
 // ---------------------------------------------------------------- Explore
 
@@ -162,7 +167,7 @@ export async function repoOverview(repo) {
     `SELECT countIf(event_type = 'WatchEvent') AS stars,
             countIf(event_type = 'ForkEvent') AS forks,
             countIf(event_type = 'PullRequestEvent' AND action = 'opened') AS prs_opened,
-            countIf(event_type = 'PullRequestEvent' AND action = 'closed' AND ${MERGED}) AS prs_merged,
+            countIf(event_type = 'PullRequestEvent' AND ${MERGED_PR}) AS prs_merged,
             countIf(event_type = 'IssuesEvent' AND action = 'opened') AS issues_opened,
             countIf(event_type = 'IssuesEvent' AND action = 'closed') AS issues_closed,
             countIf(event_type = 'ReleaseEvent') AS releases,
@@ -204,7 +209,7 @@ export async function repoFlow(repo) {
   const r = await query(
     `SELECT toString(toStartOfMonth(created_at)) AS month,
             countIf(event_type = 'PullRequestEvent' AND action = 'opened') AS prs_opened,
-            countIf(event_type = 'PullRequestEvent' AND action = 'closed' AND ${MERGED}) AS prs_merged,
+            countIf(event_type = 'PullRequestEvent' AND ${MERGED_PR}) AS prs_merged,
             countIf(event_type = 'IssuesEvent' AND action = 'opened') AS issues_opened,
             countIf(event_type = 'IssuesEvent' AND action = 'closed') AS issues_closed
      FROM github_events
