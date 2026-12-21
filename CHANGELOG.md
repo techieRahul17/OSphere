@@ -18,6 +18,7 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Fixed
 
+- Secondary text (notes, labels, chart axes) meets WCAG AA contrast on every surface: 4.7:1 or better, up from 3.75:1.
 - The navigation marks the current page for screen readers. It set an empty `aria-current`, which means false.
 
 ## [0.1.1] - 2026-12-22

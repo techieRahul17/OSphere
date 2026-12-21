@@ -6,7 +6,7 @@ import { planChart, describeChart } from "./chartplan.js";
 export const SERIES = ["#6ca6e8", "#4cc2b0", "#a595e6", "#e0707c", "#d6a35c", "#8fa3b8"];
 export const STAR = "#f2b33d";
 
-const AXIS_TEXT = "#75818f";
+const AXIS_TEXT = "#8492a2"; // --text-3
 const GRID = "#2a3542";
 const instances = new Set();
 
@@ -36,7 +36,7 @@ const base = {
     itemGap: 16,
     pageIconColor: "#a5b1c0",
     pageIconInactiveColor: "#394656",
-    pageTextStyle: { color: "#75818f" },
+    pageTextStyle: { color: AXIS_TEXT },
   },
 };
 

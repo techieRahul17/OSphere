@@ -47,7 +47,7 @@
   --line-2: #394656;
   --text: #e7ecf2;
   --text-2: #a5b1c0;
-  --text-3: #75818f;
+  --text-3: #8492a2; /* 4.7:1 or better on every surface (WCAG AA) */
   --amber: #f2b33d;
   --amber-ink: #241a05;
   --blue: #6ca6e8;
