@@ -25,6 +25,7 @@ import {
   toast,
 } from "./ui.js";
 import { lineChart, barChart, starHistory, heatmap, donut, autoChart, disposeAll, SERIES, STAR } from "./charts.js";
+import { mergeGapNote } from "./datanotes.js";
 import { PILLARS, VERSIONS } from "./features.js";
 
 const view = $("#view");
@@ -306,6 +307,8 @@ async function repository(owner, name) {
           { name: "Issues closed", data: d.points.map((p) => p.issues_closed) },
         ],
       });
+      const caveat = mergeGapNote(d.points.map((p) => p.month));
+      if (caveat) $("#flow").insertAdjacentHTML("beforeend", `<p class="caveat">${esc(caveat)}</p>`);
     },
     t
   );

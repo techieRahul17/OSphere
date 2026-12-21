@@ -702,6 +702,12 @@ span.avatar {
 .error .btn {
   flex: none;
 }
+.caveat {
+  margin: 10px 0 0;
+  max-width: 75ch;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
 .summary p {
   margin: 0 0 10px;
   max-width: 75ch;

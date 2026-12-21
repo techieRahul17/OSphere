@@ -5,6 +5,7 @@ import http from "node:http";
 import zlib from "node:zlib";
 import { readFile } from "node:fs/promises";
 import { startApp } from "../helpers/app.js";
+import pkg from "../../package.json" with { type: "json" };
 
 let app;
 before(async () => (app = await startApp()));
@@ -79,5 +80,5 @@ test("large API responses are compressed, small ones are not", async () => {
   assert.equal(JSON.parse(zlib.brotliDecompressSync(big.body)).totals.stars, 109271);
   const small = await raw("/api/live", { "accept-encoding": "br" });
   assert.equal(small.headers["content-encoding"], undefined);
-  assert.deepEqual(JSON.parse(small.body), { ok: true, version: "0.1.0" });
+  assert.deepEqual(JSON.parse(small.body), { ok: true, version: pkg.version });
 });

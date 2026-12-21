@@ -39,5 +39,7 @@ test("the system prompt pins the data window and the known data caveats", () => 
   const p = AI.sqlSystemPrompt("2026-03-01 00:00:00");
   assert.match(p, /2026-03-01 00:00:00/);
   assert.match(p, /merged_at/, "explains the merged flag gap");
+  assert.match(p, /action = 'merged'/, "knows the 2025 merge format");
+  assert.match(p, /2025-10-09 to 2025-12-01/, "knows the period without merge data");
   assert.match(p, /github_events/);
 });

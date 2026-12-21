@@ -13,6 +13,12 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 - Pages load about 3.4 times less data: scripts, styles and large API responses are compressed with Brotli or gzip, and static files are revalidated with ETags instead of downloaded again.
 
+## [0.1.1] - 2026-12-22
+
+### Fixed
+
+- Merged pull requests are counted again after October 2025. GH Archive now records merges as a separate `merged` action, which OSphere did not count, so recent merged totals read zero. Charts covering October and November 2025, when the source has no merge data, now say so. See [docs/data-notes.md](docs/data-notes.md).
+
 ## [0.1.0] - 2026-12-22
 
 The first release: analytics for public GitHub activity on ClickHouse, with the engineering base for the versions that follow.
@@ -39,5 +45,6 @@ The first release: analytics for public GitHub activity on ClickHouse, with the 
 - Analytics windows end on 1 March 2026 because the public dataset's coverage drops after that date. See [ADR 0003](docs/adr/0003-fixed-data-end.md).
 - Merged pull requests are detected with `merged_at`, because the public dataset stopped filling the `merged` flag in 2024.
 
-[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.1.0...develop
+[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.1.1...develop
+[0.1.1]: https://github.com/techieRahul17/osphere/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/techieRahul17/osphere/releases/tag/v0.1.0

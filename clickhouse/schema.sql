@@ -79,7 +79,7 @@ SELECT
     countIf(event_type = 'WatchEvent')                                    AS stars,
     countIf(event_type = 'ForkEvent')                                     AS forks,
     countIf(event_type = 'PullRequestEvent' AND action = 'opened')        AS prs_opened,
-    countIf(event_type = 'PullRequestEvent' AND action = 'closed' AND (merged = 1 OR merged_at > toDateTime(86400))) AS prs_merged,
+    countIf(event_type = 'PullRequestEvent' AND (action = 'merged' OR (action = 'closed' AND (merged = 1 OR merged_at > toDateTime(86400))))) AS prs_merged,
     countIf(event_type = 'IssuesEvent' AND action = 'opened')             AS issues_opened,
     countIf(event_type = 'IssuesEvent' AND action = 'closed')             AS issues_closed,
     countIf(event_type = 'PushEvent')                                     AS pushes
