@@ -4,6 +4,8 @@ What the source data can and cannot tell you. OSphere reads [GH Archive](https:/
 
 Every figure below was measured on the public ClickHouse playground (`github_events`). Re-run the queries to check them.
 
+The app's Data page (`#/data`, backed by `GET /api/coverage`) charts weekly volumes for the last two years with these changes marked. Its list of changes comes from `SOURCE_NOTES` in `server/queries.js`; keep it in step with this page.
+
 ## Pull request merges
 
 GitHub changed how a merge appears in the event stream in 2025.
