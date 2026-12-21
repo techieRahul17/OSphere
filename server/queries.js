@@ -26,6 +26,36 @@ export const MERGED_PR = "(action = 'merged' OR (action = 'closed' AND (merged =
 /** Days without any merge signal in the source, as [from, to). */
 export const MERGE_GAP = Object.freeze({ from: "2025-10-09", to: "2025-12-02" });
 
+/**
+ * Known changes in the source, oldest first, as described in docs/data-notes.md. `to` is null while a change
+ * lasts. `affects` says whether counts or only some columns are affected; charts of counts mark the former.
+ */
+export const SOURCE_NOTES = Object.freeze([
+  Object.freeze({
+    from: MERGE_GAP.from,
+    to: null,
+    affects: "columns",
+    title: "Trimmed payloads",
+    detail: "Pull request titles, labels and sizes, and push sizes, are empty from this date.",
+  }),
+  Object.freeze({
+    from: MERGE_GAP.from,
+    to: MERGE_GAP.to,
+    affects: "counts",
+    title: "No merge data",
+    detail:
+      "GH Archive records no pull request merges in this period. From 2 December 2025 merges are a separate event.",
+  }),
+  Object.freeze({
+    from: "2026-03-01",
+    to: null,
+    affects: "counts",
+    title: "Thinner event feed",
+    detail:
+      "GitHub's public event feed carries far fewer stars, forks and pull requests from March 2026, and fewer events of every kind from October 2026. Counts after this date are not comparable with earlier ones.",
+  }),
+]);
+
 // ---------------------------------------------------------------- Explore
 
 export async function pulse() {
@@ -387,4 +417,45 @@ export function dateRange(end, days) {
     if (d >= last) break;
   }
   return out;
+}
+
+// ---------------------------------------------------------------- Coverage
+
+/**
+ * Weekly totals for the last two years of data, up to the newest event, with the known source changes.
+ * Not bounded by the data end: it shows why the data end is where it is.
+ */
+export async function coverage(weeks = 104) {
+  const [end, r] = await Promise.all([
+    dataEnd(),
+    query(
+      `WITH (SELECT max(created_at) FROM github_events) AS newest_event
+       SELECT toString(toStartOfWeek(created_at, 1)) AS week,
+              count() AS events,
+              countIf(event_type = 'WatchEvent') AS stars,
+              countIf(event_type = 'PullRequestEvent' AND action = 'opened') AS prs_opened,
+              countIf(event_type = 'PullRequestEvent' AND ${MERGED_PR}) AS prs_merged,
+              countIf(event_type = 'PushEvent') AS pushes,
+              toString(any(newest_event)) AS newest
+       FROM github_events
+       WHERE created_at >= toStartOfWeek(newest_event, 1) - INTERVAL {weeks:UInt16} WEEK
+         AND created_at < toStartOfWeek(newest_event, 1)
+       GROUP BY week
+       ORDER BY week`,
+      { weeks }
+    ),
+  ]);
+  return {
+    end,
+    newest: r.data[0]?.newest ?? null,
+    weeks: r.data.map((w) => ({
+      week: w.week,
+      events: n(w.events),
+      stars: n(w.stars),
+      prs_opened: n(w.prs_opened),
+      prs_merged: n(w.prs_merged),
+      pushes: n(w.pushes),
+    })),
+    notes: SOURCE_NOTES,
+  };
 }

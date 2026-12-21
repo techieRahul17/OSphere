@@ -13,6 +13,19 @@ const json = async (res) => ({ status: res.status, headers: res.headers, body: a
 const lastSql = () => mock.requests.at(-1);
 
 describe("service endpoints", () => {
+  test("GET /api/coverage returns weekly totals up to the newest event and the source notes", async () => {
+    const { status, body } = await json(await app.get("/api/coverage"));
+    assert.equal(status, 200);
+    assert.equal(body.end, "2026-03-01 00:00:00");
+    assert.equal(body.newest, "2026-12-16 14:59:58");
+    assert.equal(body.weeks.length, 4);
+    assert.deepEqual(Object.keys(body.weeks[0]), ["week", "events", "stars", "prs_opened", "prs_merged", "pushes"]);
+    assert.ok(body.notes.some((n) => n.title === "No merge data" && n.to === "2025-12-02"));
+    const sql = mock.requests.findLast((r) => r.sql.includes("AS week"));
+    assert.match(sql.sql, /INTERVAL \{weeks:UInt16\} WEEK/);
+    assert.equal(sql.params.weeks, "104");
+  });
+
   test("GET /api/live answers without touching ClickHouse", async () => {
     const n = mock.requests.length;
     const { status, body } = await json(await app.get("/api/live"));

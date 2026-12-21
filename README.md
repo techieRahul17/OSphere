@@ -10,6 +10,7 @@ OSphere answers the questions people ask about open source: which projects are g
 - **Compare**: up to four repositories side by side.
 - **Ask**: questions in plain English, answered with one read-only query that is always shown.
 - **SQL**: read-only SQL over the full dataset, with execution statistics.
+- **Data**: how complete the source is week by week, and the known changes in GitHub's event feed.
 
 ## Quick start
 

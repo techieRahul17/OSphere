@@ -23,7 +23,21 @@ const base = {
     textStyle: { color: "#e7ecf2", fontSize: 12.5 },
     axisPointer: { lineStyle: { color: "#394656" }, shadowStyle: { color: "rgba(108,166,232,0.06)" } },
   },
-  legend: { top: 0, left: 0, textStyle: { color: "#a5b1c0" }, icon: "rect", itemWidth: 10, itemHeight: 3, itemGap: 16 },
+  // A single scrolling row: on narrow screens a wrapped legend would run into the plot.
+  legend: {
+    type: "scroll",
+    top: 0,
+    left: 0,
+    right: 0,
+    textStyle: { color: "#a5b1c0" },
+    icon: "rect",
+    itemWidth: 10,
+    itemHeight: 3,
+    itemGap: 16,
+    pageIconColor: "#a5b1c0",
+    pageIconInactiveColor: "#394656",
+    pageTextStyle: { color: "#75818f" },
+  },
 };
 
 const axis = (type, extra = {}) => ({
@@ -57,7 +71,7 @@ export function disposeAll() {
 }
 globalThis.addEventListener?.("resize", () => instances.forEach((c) => c.resize()));
 
-export function lineChart(el, { x, series, area = false, stack = false, colors }) {
+export function lineChart(el, { x, series, area = false, stack = false, colors, marks }) {
   return mount(
     el,
     {
@@ -65,7 +79,7 @@ export function lineChart(el, { x, series, area = false, stack = false, colors }
       legend: { ...base.legend, show: series.length > 1 },
       xAxis: axis("category", { data: x, boundaryGap: false }),
       yAxis: axis("value", { axisLabel: { color: AXIS_TEXT, formatter: shortNumber } }),
-      series: series.map((s) => ({
+      series: series.map((s, i) => ({
         type: "line",
         name: s.name,
         data: s.data,
@@ -74,6 +88,7 @@ export function lineChart(el, { x, series, area = false, stack = false, colors }
         lineStyle: { width: 1.8 },
         areaStyle: area || stack ? { opacity: stack ? 0.55 : 0.12 } : undefined,
         emphasis: { focus: "series" },
+        ...(i === 0 && marks ? markOptions(marks) : {}),
       })),
     },
     describeChart("line", { x, series })
@@ -110,6 +125,30 @@ export function barChart(el, { x, series, horizontal = false, colors }) {
     },
     describeChart("bar", { x, series })
   );
+}
+
+/** Shaded periods and labelled lines on the category axis, from chartMarks() in datanotes.js. */
+function markOptions({ areas = [], lines = [] }) {
+  const label = { color: AXIS_TEXT, fontSize: 11 };
+  return {
+    markArea: areas.length
+      ? {
+          silent: true,
+          itemStyle: { color: "rgba(224, 112, 124, 0.10)" },
+          label: { ...label, position: "insideTop" },
+          data: areas.map((a) => [{ xAxis: a.start, name: a.label }, { xAxis: a.end }]),
+        }
+      : undefined,
+    markLine: lines.length
+      ? {
+          silent: true,
+          symbol: "none",
+          lineStyle: { color: AXIS_TEXT, type: "dashed", width: 1 },
+          label: { ...label, formatter: "{b}", position: "insideEndTop" },
+          data: lines.map((l) => ({ xAxis: l.at, name: l.label })),
+        }
+      : undefined,
+  };
 }
 
 /** Monthly new stars as bars, cumulative stars as a line on a second axis. */

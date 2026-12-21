@@ -25,7 +25,7 @@ import {
   toast,
 } from "./ui.js";
 import { lineChart, barChart, starHistory, heatmap, donut, autoChart, disposeAll, SERIES, STAR } from "./charts.js";
-import { mergeGapNote } from "./datanotes.js";
+import { mergeGapNote, chartMarks } from "./datanotes.js";
 import { PILLARS, VERSIONS } from "./features.js";
 
 const view = $("#view");
@@ -72,6 +72,7 @@ const ROUTES = [
   [/^\/ask$/, (m, qs) => ask(qs), "ask", "Ask"],
   [/^\/sql$/, (m, qs) => sqlPage(qs), "sql", "SQL"],
   [/^\/roadmap$/, roadmap, "roadmap", "Roadmap"],
+  [/^\/data$/, dataCoverage, "data", "Data coverage"],
   [/^\/features$/, () => location.replace("#/roadmap"), "roadmap", null],
 ];
 
@@ -83,11 +84,13 @@ function route() {
   for (const [re, render, nav, title] of ROUTES) {
     const m = path.match(re);
     if (!m) continue;
-    $$(".nav a").forEach(
-      (a) =>
-        a.toggleAttribute("aria-current", a.dataset.nav === nav) || a.classList.toggle("active", a.dataset.nav === nav)
-    );
-    $$(".nav a").forEach((a) => a.classList.toggle("active", a.dataset.nav === nav));
+    for (const a of $$(".nav a")) {
+      const here = a.dataset.nav === nav;
+      // An empty aria-current means "false"; the current link needs the value "page".
+      if (here) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+      a.classList.toggle("active", here);
+    }
     if (title) document.title = `${title} - OSphere`;
     view.innerHTML = "";
     scrollTo({ top: 0 });
@@ -722,6 +725,83 @@ function sqlPage(qs) {
 }
 
 // Roadmap ----------------------------------------------------------------------
+
+// Data coverage ----------------------------------------------------------------
+
+const DATA_NOTES_URL = "https://github.com/techieRahul17/osphere/blob/main/docs/data-notes.md";
+const day = (d) => date(`${d} 00:00:00`);
+const shiftDay = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+function dataCoverage() {
+  view.innerHTML = `
+    <div class="page-head"><div><h1>Data coverage</h1><p class="lede" id="coverage-lede">OSphere reads GH Archive, the public record of GitHub's event feed. How much that feed records has changed over time, and every number on this site depends on it.</p></div></div>
+    <div class="readout" id="coverage-figures">${loading(84)}</div>
+    ${panel("coverage-activity", "Stars and pull requests per week", "The last two years of the source, up to its newest event", `<div class="chart">${loading(320)}</div>`)}
+    ${panel("coverage-events", "All events per week", "Pushes make up most of the feed", `<div class="chart chart-short">${loading(240)}</div>`)}
+    ${panel("coverage-notes", "Known changes in the source", "", loading(120))}`;
+
+  const t = renderToken;
+  api("/coverage")
+    .then(current(t, renderCoverage))
+    .catch(
+      current(t, (e) => {
+        // One request feeds every panel, so report a failure once, in place of all of them.
+        for (const panelEl of view.querySelectorAll(".panel")) panelEl.hidden = true;
+        $("#coverage-figures").outerHTML = errorBlock(e.message, { retry: true });
+      })
+    );
+}
+
+function renderCoverage(c) {
+  renderCoverageFigures(c);
+  const x = c.weeks.map((w) => w.week);
+  const marks = chartMarks(x, c.notes);
+  lineChart($("#coverage-activity .chart"), {
+    x,
+    colors: [STAR, SERIES[0], SERIES[1]],
+    series: [
+      { name: "Stars", data: c.weeks.map((w) => w.stars) },
+      { name: "Pull requests opened", data: c.weeks.map((w) => w.prs_opened) },
+      { name: "Pull requests merged", data: c.weeks.map((w) => w.prs_merged) },
+    ],
+    marks,
+  });
+  lineChart($("#coverage-events .chart"), {
+    x,
+    colors: [SERIES[2], SERIES[5]],
+    series: [
+      { name: "All events", data: c.weeks.map((w) => w.events) },
+      { name: "Pushes", data: c.weeks.map((w) => w.pushes) },
+    ],
+    marks,
+  });
+  $("#coverage-notes").innerHTML = `<ol class="source-notes">${c.notes
+    .map(
+      (n) =>
+        `<li><span class="when">${n.to ? `${day(n.from)} to ${day(shiftDay(n.to, -1))}` : `From ${day(n.from)}`}</span><div><strong>${esc(n.title)}</strong><p>${esc(n.detail)}</p></div></li>`
+    )
+    .join("")}</ol>
+    <p class="caveat">How each change was measured, with queries to check it: <a href="${DATA_NOTES_URL}" target="_blank" rel="noopener">data notes</a>.</p>`;
+}
+
+function renderCoverageFigures(c) {
+  const endDay = c.end.slice(0, 10);
+  const before = c.weeks.filter((w) => shiftDay(w.week, 7) <= endDay).at(-1);
+  const latest = c.weeks.at(-1);
+  $("#coverage-lede").textContent =
+    `OSphere reads GH Archive, the public record of GitHub's event feed. Its newest event is from ${date(c.newest)}, ` +
+    `but analytics windows end on ${date(c.end)}: after that the feed records far less, so counts are not comparable with earlier ones.`;
+  if (!latest) {
+    $("#coverage-figures").innerHTML = `<p class="empty">The source returned no events.</p>`;
+    return;
+  }
+  $("#coverage-figures").innerHTML =
+    (before ? figure(`stars in the week of ${day(before.week)}`, before.stars, { star: true }) : "") +
+    figure(`stars in the week of ${day(latest.week)}`, latest.stars) +
+    (before ? figure(`merged pull requests, week of ${day(before.week)}`, before.prs_merged) : "") +
+    figure(`merged pull requests, week of ${day(latest.week)}`, latest.prs_merged);
+  countUp($("#coverage-figures"));
+}
 
 function roadmap() {
   const all = PILLARS.flatMap((p) => p.features.map((f) => ({ ...f, area: p.name })));

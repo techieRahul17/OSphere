@@ -69,6 +69,7 @@ const CASES = [
   ["GET", "/api/live", "/api/live", null, 200],
   ["GET", "/api/health", "/api/health", null, 200],
   ["GET", "/api/pulse", "/api/pulse", null, 200],
+  ["GET", "/api/coverage", "/api/coverage", null, 200],
   ["GET", "/api/trending", "/api/trending?days=7", null, 200],
   ["GET", "/api/trending", "/api/trending?days=5", null, 400],
   ["GET", "/api/creators", "/api/creators?days=30", null, 200],

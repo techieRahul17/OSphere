@@ -166,6 +166,7 @@ export function createApp() {
       },
     ],
     ["GET", /^\/api\/pulse$/, () => Q.pulse()],
+    ["GET", /^\/api\/coverage$/, () => Q.coverage()],
     ["GET", /^\/api\/trending$/, (m, url) => Q.trending(daysParam(url, [1, 7, 30]))],
     ["GET", /^\/api\/creators$/, (m, url) => Q.risingCreators(daysParam(url, [1, 7, 30]))],
     [
@@ -389,6 +390,7 @@ export const API_ROUTES = [
   { method: "GET", path: "/api/live" },
   { method: "GET", path: "/api/health" },
   { method: "GET", path: "/api/pulse" },
+  { method: "GET", path: "/api/coverage" },
   { method: "GET", path: "/api/trending" },
   { method: "GET", path: "/api/creators" },
   { method: "GET", path: "/api/search" },

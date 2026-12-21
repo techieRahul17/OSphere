@@ -30,6 +30,10 @@
         <path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3z" />
         <path d="M9 3.5v14M15 6.5v14" />
       </symbol>
+      <symbol id="i-data" viewBox="0 0 24 24">
+        <ellipse cx="12" cy="5.5" rx="7.5" ry="2.5" />
+        <path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5" />
+      </symbol>
       <symbol id="i-search" viewBox="0 0 24 24">
         <circle cx="11" cy="11" r="6.5" />
         <path d="M20 20l-4.2-4.2" />
@@ -57,11 +61,14 @@
         <a href="#/roadmap" data-nav="roadmap"
           ><svg class="icon"><use href="#i-roadmap" /></svg><span>Roadmap</span></a
         >
+        <a href="#/data" data-nav="data"
+          ><svg class="icon"><use href="#i-data" /></svg><span>Data</span></a
+        >
       </nav>
       <div class="rail-foot" aria-live="polite">
         <div class="status" id="status-ch"><i></i><span>Connecting to ClickHouse</span></div>
         <div class="status" id="status-ai"><i></i><span>Assistant</span></div>
-        <div id="status-data">Checking data range</div>
+        <a id="status-data" href="#/data">Checking data range</a>
         <div class="status-version" id="status-version"></div>
       </div>
     </aside>

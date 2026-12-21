@@ -213,3 +213,17 @@ test("charts have a text alternative for screen readers", async ({ page }) => {
     /^Star history from \d{4}-\d{2} to \d{4}-\d{2}: [\d,]+ stars in total/
   );
 });
+
+test("the data page shows coverage over time and the known source changes", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#status-data").click();
+  await expect(page).toHaveURL(/#\/data$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Data coverage");
+  await expect(page.locator("nav a[data-nav='data']")).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#coverage-lede")).toContainText("analytics windows end on 1 Mar 2026");
+  await expect(page.locator("#coverage-figures .figure .value").first()).toHaveText("640,000");
+  await expect(page.locator("#coverage-figures .figure .label").first()).toHaveText("stars in the week of 16 Feb 2026");
+  await expect(page.locator("#coverage-activity .chart")).toHaveAttribute("aria-label", /^Line chart from 2026-02-16/);
+  await expect(page.locator(".source-notes li")).toHaveCount(3);
+  await expect(page.locator(".source-notes li").nth(1)).toContainText("9 Oct 2025 to 1 Dec 2025");
+});

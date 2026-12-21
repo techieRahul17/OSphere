@@ -6,13 +6,19 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Added
 
+- Data page and `GET /api/coverage`: weekly stars, pull requests and events for the last two years of the source, with its known changes marked, so readers can see why analytics windows end where they do. The sidebar's data date links to it.
 - GH Archive loader for an owned ClickHouse cluster (`npm run ingest`): loads each archive hour exactly once, repairs interrupted hours, replays ranges and reports gaps. Handles both the full and the trimmed event payloads. See docs/ingest.md.
 - Panels that fail to load show a Try again button.
 - Every chart has a one-sentence text alternative for screen readers, such as the total stars and the busiest month.
 
 ### Changed
 
+- Chart legends stay on one row and scroll instead of wrapping into the plot on small screens.
 - Pages load about 3.4 times less data: scripts, styles and large API responses are compressed with Brotli or gzip, and static files are revalidated with ETags instead of downloaded again.
+
+### Fixed
+
+- The navigation marks the current page for screen readers. It set an empty `aria-current`, which means false.
 
 ## [0.1.1] - 2026-12-22
 

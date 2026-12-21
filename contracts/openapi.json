@@ -5,15 +5,32 @@
     "version": "0.1.1",
     "summary": "Open-source analytics over public GitHub events.",
     "description": "All analytics windows end at the configured data end (`dataEnd` in /api/health). Times are UTC. Every error response has the shape `{ \"error\": string }` with a message written for people.",
-    "license": { "name": "Apache-2.0", "identifier": "Apache-2.0" }
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    }
   },
-  "servers": [{ "url": "http://localhost:4317" }],
+  "servers": [
+    {
+      "url": "http://localhost:4317"
+    }
+  ],
   "tags": [
-    { "name": "Service" },
-    { "name": "Explore" },
-    { "name": "Repository" },
-    { "name": "Developer" },
-    { "name": "Query" }
+    {
+      "name": "Service"
+    },
+    {
+      "name": "Explore"
+    },
+    {
+      "name": "Repository"
+    },
+    {
+      "name": "Developer"
+    },
+    {
+      "name": "Query"
+    }
   ],
   "paths": {
     "/api/live": {
@@ -21,7 +38,11 @@
         "tags": ["Service"],
         "operationId": "live",
         "summary": "Liveness probe. Does not contact ClickHouse.",
-        "responses": { "200": { "$ref": "#/components/responses/Live" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Live"
+          }
+        }
       }
     },
     "/api/health": {
@@ -29,7 +50,11 @@
         "tags": ["Service"],
         "operationId": "health",
         "summary": "Readiness: ClickHouse connectivity, assistant mode and the data window.",
-        "responses": { "200": { "$ref": "#/components/responses/Health" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Health"
+          }
+        }
       }
     },
     "/api/pulse": {
@@ -38,8 +63,28 @@
         "operationId": "pulse",
         "summary": "Event totals and an hourly series for the 24 hours before the data end.",
         "responses": {
-          "200": { "$ref": "#/components/responses/Pulse" },
-          "503": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "$ref": "#/components/responses/Pulse"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/coverage": {
+      "get": {
+        "tags": ["Service"],
+        "operationId": "coverage",
+        "summary": "Weekly event totals for the last two years up to the newest event, with known changes in the source data.",
+        "description": "Not bounded by the data end: it shows how complete the source is over time. See docs/data-notes.md.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Coverage"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -48,10 +93,18 @@
         "tags": ["Explore"],
         "operationId": "trending",
         "summary": "Repositories ranked by new unique stargazers.",
-        "parameters": [{ "$ref": "#/components/parameters/Days" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Days"
+          }
+        ],
         "responses": {
-          "200": { "$ref": "#/components/responses/Trending" },
-          "400": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "$ref": "#/components/responses/Trending"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -60,10 +113,18 @@
         "tags": ["Explore"],
         "operationId": "risingOwners",
         "summary": "Accounts whose repositories gained the most stars.",
-        "parameters": [{ "$ref": "#/components/parameters/Days" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Days"
+          }
+        ],
         "responses": {
-          "200": { "$ref": "#/components/responses/Creators" },
-          "400": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "$ref": "#/components/responses/Creators"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -73,11 +134,23 @@
         "operationId": "search",
         "summary": "Repositories and developers whose names contain the text. Fewer than 2 characters returns empty lists.",
         "parameters": [
-          { "name": "q", "in": "query", "required": true, "schema": { "type": "string", "maxLength": 80 } }
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/Search" },
-          "400": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "$ref": "#/components/responses/Search"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -86,10 +159,21 @@
         "tags": ["Repository"],
         "operationId": "repoOverview",
         "summary": "Lifetime and 30-day metrics. When the name is not found but another casing is, `redirect` holds the canonical name.",
-        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
         "responses": {
-          "200": { "$ref": "#/components/responses/RepoOverview" },
-          "400": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "$ref": "#/components/responses/RepoOverview"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -98,10 +182,21 @@
         "tags": ["Repository"],
         "operationId": "repoStars",
         "summary": "New stars per month and the running total.",
-        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
         "responses": {
-          "200": { "$ref": "#/components/responses/RepoStars" },
-          "400": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "$ref": "#/components/responses/RepoStars"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -110,10 +205,21 @@
         "tags": ["Repository"],
         "operationId": "repoFlow",
         "summary": "Pull requests opened and merged, issues opened and closed, per month for 24 months.",
-        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
         "responses": {
-          "200": { "$ref": "#/components/responses/RepoFlow" },
-          "400": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "$ref": "#/components/responses/RepoFlow"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -122,10 +228,21 @@
         "tags": ["Repository"],
         "operationId": "repoHeatmap",
         "summary": "Contributions by weekday and hour over 12 months.",
-        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
         "responses": {
-          "200": { "$ref": "#/components/responses/RepoHeatmap" },
-          "400": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "$ref": "#/components/responses/RepoHeatmap"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -134,10 +251,21 @@
         "tags": ["Repository"],
         "operationId": "repoContributors",
         "summary": "Top people over 12 months, automation accounts excluded.",
-        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
         "responses": {
-          "200": { "$ref": "#/components/responses/RepoContributors" },
-          "400": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "$ref": "#/components/responses/RepoContributors"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -146,13 +274,37 @@
         "tags": ["Repository"],
         "operationId": "repoSummary",
         "summary": "A four-part written summary of the repository's metrics. Rate limited.",
-        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
-        "requestBody": { "required": false, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": { "$ref": "#/components/responses/Summary" },
-          "400": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/RateLimited" }
+          "200": {
+            "$ref": "#/components/responses/Summary"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
         }
       }
     },
@@ -167,13 +319,19 @@
             "in": "query",
             "required": true,
             "description": "Comma-separated owner/name list.",
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "example": "facebook/react,vuejs/core"
           }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/Compare" },
-          "400": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "$ref": "#/components/responses/Compare"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -187,12 +345,19 @@
             "name": "login",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_.\\[\\]-]{1,60}$" }
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.\\[\\]-]{1,60}$"
+            }
           }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/Developer" },
-          "400": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "$ref": "#/components/responses/Developer"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -208,16 +373,29 @@
               "schema": {
                 "type": "object",
                 "required": ["sql"],
-                "properties": { "sql": { "type": "string", "maxLength": 20000 } }
+                "properties": {
+                  "sql": {
+                    "type": "string",
+                    "maxLength": 20000
+                  }
+                }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/QueryResult" },
-          "400": { "$ref": "#/components/responses/Error" },
-          "413": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/RateLimited" }
+          "200": {
+            "$ref": "#/components/responses/QueryResult"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
         }
       }
     },
@@ -233,15 +411,27 @@
               "schema": {
                 "type": "object",
                 "required": ["question"],
-                "properties": { "question": { "type": "string", "minLength": 3, "maxLength": 1000 } }
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 1000
+                  }
+                }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/Answer" },
-          "400": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/RateLimited" }
+          "200": {
+            "$ref": "#/components/responses/Answer"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
         }
       }
     }
@@ -252,99 +442,229 @@
         "name": "days",
         "in": "query",
         "required": false,
-        "schema": { "type": "integer", "enum": [1, 7, 30], "default": 7 }
+        "schema": {
+          "type": "integer",
+          "enum": [1, 7, 30],
+          "default": 7
+        }
       },
       "Owner": {
         "name": "owner",
         "in": "path",
         "required": true,
-        "schema": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$" }
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+        }
       },
       "Name": {
         "name": "name",
         "in": "path",
         "required": true,
-        "schema": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$" }
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+        }
       }
     },
     "responses": {
       "Error": {
         "description": "Error",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       },
       "RateLimited": {
         "description": "Too many requests from this client in the current minute.",
         "headers": {
           "Retry-After": {
-            "schema": { "type": "integer" },
+            "schema": {
+              "type": "integer"
+            },
             "description": "Seconds until the next request is allowed."
           }
         },
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       },
       "Live": {
         "description": "Alive",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Live" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Live"
+            }
+          }
+        }
       },
       "Health": {
         "description": "Health",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Health"
+            }
+          }
+        }
       },
       "Pulse": {
         "description": "Pulse",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pulse" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Pulse"
+            }
+          }
+        }
       },
       "Trending": {
         "description": "Trending",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Trending" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Trending"
+            }
+          }
+        }
       },
       "Creators": {
         "description": "Rising owners",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Creators" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Creators"
+            }
+          }
+        }
       },
       "Search": {
         "description": "Search results",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Search" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Search"
+            }
+          }
+        }
       },
       "RepoOverview": {
         "description": "Overview",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RepoOverview" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RepoOverview"
+            }
+          }
+        }
       },
       "RepoStars": {
         "description": "Star history",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RepoStars" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RepoStars"
+            }
+          }
+        }
       },
       "RepoFlow": {
         "description": "Flow",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RepoFlow" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RepoFlow"
+            }
+          }
+        }
       },
       "RepoHeatmap": {
         "description": "Heatmap",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RepoHeatmap" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RepoHeatmap"
+            }
+          }
+        }
       },
       "RepoContributors": {
         "description": "Contributors",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RepoContributors" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RepoContributors"
+            }
+          }
+        }
       },
       "Summary": {
         "description": "Summary",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Summary" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Summary"
+            }
+          }
+        }
       },
       "Compare": {
         "description": "Comparison",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Compare" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Compare"
+            }
+          }
+        }
       },
       "Developer": {
         "description": "Developer",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Developer" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Developer"
+            }
+          }
+        }
       },
       "QueryResult": {
         "description": "Query result",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QueryResult" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/QueryResult"
+            }
+          }
+        }
       },
       "Answer": {
         "description": "Answer",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Answer" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Answer"
+            }
+          }
+        }
+      },
+      "Coverage": {
+        "description": "Coverage",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Coverage"
+            }
+          }
+        }
       }
     },
     "schemas": {
@@ -352,46 +672,83 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["error"],
-        "properties": { "error": { "type": "string", "minLength": 1 } }
+        "properties": {
+          "error": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
       },
-      "Count": { "type": "integer", "minimum": 0 },
+      "Count": {
+        "type": "integer",
+        "minimum": 0
+      },
       "DateTime": {
         "type": "string",
         "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$",
         "description": "UTC, as YYYY-MM-DD hh:mm:ss"
       },
-      "Day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-      "RepoName": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+      "Day": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "RepoName": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+      },
       "Statistics": {
         "type": "object",
         "required": ["elapsed", "rows_read", "bytes_read"],
         "properties": {
-          "elapsed": { "type": "number" },
-          "rows_read": { "type": "integer" },
-          "bytes_read": { "type": "integer" }
+          "elapsed": {
+            "type": "number"
+          },
+          "rows_read": {
+            "type": "integer"
+          },
+          "bytes_read": {
+            "type": "integer"
+          }
         }
       },
       "Live": {
         "type": "object",
         "additionalProperties": false,
         "required": ["ok", "version"],
-        "properties": { "ok": { "const": true }, "version": { "type": "string" } }
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "version": {
+            "type": "string"
+          }
+        }
       },
       "Health": {
         "type": "object",
         "additionalProperties": false,
         "required": ["version", "clickhouse", "ai", "dataEnd"],
         "properties": {
-          "version": { "type": "string" },
+          "version": {
+            "type": "string"
+          },
           "clickhouse": {
             "type": "object",
             "additionalProperties": false,
             "required": ["ok", "url"],
             "properties": {
-              "ok": { "type": "boolean" },
-              "latencyMs": { "type": "integer" },
-              "url": { "type": "string" },
-              "error": { "type": "string" }
+              "ok": {
+                "type": "boolean"
+              },
+              "latencyMs": {
+                "type": "integer"
+              },
+              "url": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              }
             }
           },
           "ai": {
@@ -399,12 +756,20 @@
             "additionalProperties": false,
             "required": ["enabled", "model", "reason"],
             "properties": {
-              "enabled": { "type": "boolean" },
-              "model": { "type": "string" },
-              "reason": { "type": ["string", "null"] }
+              "enabled": {
+                "type": "boolean"
+              },
+              "model": {
+                "type": "string"
+              },
+              "reason": {
+                "type": ["string", "null"]
+              }
             }
           },
-          "dataEnd": { "$ref": "#/components/schemas/DateTime" }
+          "dataEnd": {
+            "$ref": "#/components/schemas/DateTime"
+          }
         }
       },
       "Pulse": {
@@ -412,7 +777,9 @@
         "additionalProperties": false,
         "required": ["end", "series", "totals", "statistics"],
         "properties": {
-          "end": { "$ref": "#/components/schemas/DateTime" },
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
           "series": {
             "type": "array",
             "items": {
@@ -420,9 +787,15 @@
               "additionalProperties": false,
               "required": ["t", "type", "c"],
               "properties": {
-                "t": { "$ref": "#/components/schemas/DateTime" },
-                "type": { "type": "string" },
-                "c": { "$ref": "#/components/schemas/Count" }
+                "t": {
+                  "$ref": "#/components/schemas/DateTime"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "c": {
+                  "$ref": "#/components/schemas/Count"
+                }
               }
             }
           },
@@ -431,15 +804,29 @@
             "additionalProperties": false,
             "required": ["events", "developers", "repos", "stars", "prs", "pushes"],
             "properties": {
-              "events": { "$ref": "#/components/schemas/Count" },
-              "developers": { "$ref": "#/components/schemas/Count" },
-              "repos": { "$ref": "#/components/schemas/Count" },
-              "stars": { "$ref": "#/components/schemas/Count" },
-              "prs": { "$ref": "#/components/schemas/Count" },
-              "pushes": { "$ref": "#/components/schemas/Count" }
+              "events": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "developers": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "repos": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "stars": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "prs": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "pushes": {
+                "$ref": "#/components/schemas/Count"
+              }
             }
           },
-          "statistics": { "$ref": "#/components/schemas/Statistics" }
+          "statistics": {
+            "$ref": "#/components/schemas/Statistics"
+          }
         }
       },
       "Trending": {
@@ -447,9 +834,15 @@
         "additionalProperties": false,
         "required": ["end", "days", "repos"],
         "properties": {
-          "end": { "$ref": "#/components/schemas/DateTime" },
-          "days": { "enum": [1, 7, 30] },
-          "statistics": { "$ref": "#/components/schemas/Statistics" },
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "days": {
+            "enum": [1, 7, 30]
+          },
+          "statistics": {
+            "$ref": "#/components/schemas/Statistics"
+          },
           "repos": {
             "type": "array",
             "maxItems": 25,
@@ -458,13 +851,23 @@
               "additionalProperties": false,
               "required": ["repo", "stars", "forks", "prs", "spark"],
               "properties": {
-                "repo": { "$ref": "#/components/schemas/RepoName" },
-                "stars": { "$ref": "#/components/schemas/Count" },
-                "forks": { "$ref": "#/components/schemas/Count" },
-                "prs": { "$ref": "#/components/schemas/Count" },
+                "repo": {
+                  "$ref": "#/components/schemas/RepoName"
+                },
+                "stars": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "forks": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "prs": {
+                  "$ref": "#/components/schemas/Count"
+                },
                 "spark": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/Count" },
+                  "items": {
+                    "$ref": "#/components/schemas/Count"
+                  },
                   "description": "New stars per day, oldest first."
                 }
               }
@@ -477,8 +880,12 @@
         "additionalProperties": false,
         "required": ["end", "days", "creators"],
         "properties": {
-          "end": { "$ref": "#/components/schemas/DateTime" },
-          "days": { "enum": [1, 7, 30] },
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "days": {
+            "enum": [1, 7, 30]
+          },
           "creators": {
             "type": "array",
             "items": {
@@ -486,10 +893,18 @@
               "additionalProperties": false,
               "required": ["owner", "stars", "repos", "top_repo"],
               "properties": {
-                "owner": { "type": "string" },
-                "stars": { "$ref": "#/components/schemas/Count" },
-                "repos": { "$ref": "#/components/schemas/Count" },
-                "top_repo": { "$ref": "#/components/schemas/RepoName" }
+                "owner": {
+                  "type": "string"
+                },
+                "stars": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "repos": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "top_repo": {
+                  "$ref": "#/components/schemas/RepoName"
+                }
               }
             }
           }
@@ -506,7 +921,14 @@
               "type": "object",
               "additionalProperties": false,
               "required": ["name", "stars"],
-              "properties": { "name": { "type": "string" }, "stars": { "$ref": "#/components/schemas/Count" } }
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "stars": {
+                  "$ref": "#/components/schemas/Count"
+                }
+              }
             }
           },
           "developers": {
@@ -515,7 +937,14 @@
               "type": "object",
               "additionalProperties": false,
               "required": ["name", "prs"],
-              "properties": { "name": { "type": "string" }, "prs": { "$ref": "#/components/schemas/Count" } }
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "prs": {
+                  "$ref": "#/components/schemas/Count"
+                }
+              }
             }
           }
         }
@@ -543,27 +972,61 @@
           "last_seen"
         ],
         "properties": {
-          "repo": { "$ref": "#/components/schemas/RepoName" },
-          "end": { "$ref": "#/components/schemas/DateTime" },
-          "found": { "type": "boolean" },
+          "repo": {
+            "$ref": "#/components/schemas/RepoName"
+          },
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "found": {
+            "type": "boolean"
+          },
           "redirect": {
             "$ref": "#/components/schemas/RepoName",
             "description": "Canonical casing when `repo` was not found."
           },
-          "statistics": { "$ref": "#/components/schemas/Statistics" },
-          "stars": { "$ref": "#/components/schemas/Count" },
-          "forks": { "$ref": "#/components/schemas/Count" },
-          "prs_opened": { "$ref": "#/components/schemas/Count" },
-          "prs_merged": { "$ref": "#/components/schemas/Count" },
-          "issues_opened": { "$ref": "#/components/schemas/Count" },
-          "issues_closed": { "$ref": "#/components/schemas/Count" },
-          "releases": { "$ref": "#/components/schemas/Count" },
-          "contributors": { "$ref": "#/components/schemas/Count" },
-          "stars_30d": { "$ref": "#/components/schemas/Count" },
-          "stars_prev_30d": { "$ref": "#/components/schemas/Count" },
-          "contributors_30d": { "$ref": "#/components/schemas/Count" },
-          "first_seen": { "$ref": "#/components/schemas/DateTime" },
-          "last_seen": { "$ref": "#/components/schemas/DateTime" }
+          "statistics": {
+            "$ref": "#/components/schemas/Statistics"
+          },
+          "stars": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "forks": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "prs_opened": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "prs_merged": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "issues_opened": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "issues_closed": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "releases": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "contributors": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "stars_30d": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "stars_prev_30d": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "contributors_30d": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "first_seen": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "last_seen": {
+            "$ref": "#/components/schemas/DateTime"
+          }
         }
       },
       "RepoStars": {
@@ -571,7 +1034,9 @@
         "additionalProperties": false,
         "required": ["repo", "points"],
         "properties": {
-          "repo": { "$ref": "#/components/schemas/RepoName" },
+          "repo": {
+            "$ref": "#/components/schemas/RepoName"
+          },
           "points": {
             "type": "array",
             "items": {
@@ -579,9 +1044,15 @@
               "additionalProperties": false,
               "required": ["month", "stars", "total"],
               "properties": {
-                "month": { "$ref": "#/components/schemas/Day" },
-                "stars": { "$ref": "#/components/schemas/Count" },
-                "total": { "$ref": "#/components/schemas/Count" }
+                "month": {
+                  "$ref": "#/components/schemas/Day"
+                },
+                "stars": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "total": {
+                  "$ref": "#/components/schemas/Count"
+                }
               }
             }
           }
@@ -592,7 +1063,9 @@
         "additionalProperties": false,
         "required": ["repo", "points"],
         "properties": {
-          "repo": { "$ref": "#/components/schemas/RepoName" },
+          "repo": {
+            "$ref": "#/components/schemas/RepoName"
+          },
           "points": {
             "type": "array",
             "items": {
@@ -600,11 +1073,21 @@
               "additionalProperties": false,
               "required": ["month", "prs_opened", "prs_merged", "issues_opened", "issues_closed"],
               "properties": {
-                "month": { "$ref": "#/components/schemas/Day" },
-                "prs_opened": { "$ref": "#/components/schemas/Count" },
-                "prs_merged": { "$ref": "#/components/schemas/Count" },
-                "issues_opened": { "$ref": "#/components/schemas/Count" },
-                "issues_closed": { "$ref": "#/components/schemas/Count" }
+                "month": {
+                  "$ref": "#/components/schemas/Day"
+                },
+                "prs_opened": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "prs_merged": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "issues_opened": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "issues_closed": {
+                  "$ref": "#/components/schemas/Count"
+                }
               }
             }
           }
@@ -616,9 +1099,19 @@
         "items": {
           "type": "array",
           "prefixItems": [
-            { "type": "integer", "minimum": 0, "maximum": 23 },
-            { "type": "integer", "minimum": 0, "maximum": 6 },
-            { "$ref": "#/components/schemas/Count" }
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 23
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            {
+              "$ref": "#/components/schemas/Count"
+            }
           ],
           "minItems": 3,
           "maxItems": 3
@@ -629,8 +1122,12 @@
         "additionalProperties": false,
         "required": ["repo", "cells"],
         "properties": {
-          "repo": { "$ref": "#/components/schemas/RepoName" },
-          "cells": { "$ref": "#/components/schemas/HeatmapCells" }
+          "repo": {
+            "$ref": "#/components/schemas/RepoName"
+          },
+          "cells": {
+            "$ref": "#/components/schemas/HeatmapCells"
+          }
         }
       },
       "RepoContributors": {
@@ -638,7 +1135,9 @@
         "additionalProperties": false,
         "required": ["repo", "contributors"],
         "properties": {
-          "repo": { "$ref": "#/components/schemas/RepoName" },
+          "repo": {
+            "$ref": "#/components/schemas/RepoName"
+          },
           "contributors": {
             "type": "array",
             "items": {
@@ -646,11 +1145,21 @@
               "additionalProperties": false,
               "required": ["login", "prs", "pushes", "reviews", "comments"],
               "properties": {
-                "login": { "type": "string" },
-                "prs": { "$ref": "#/components/schemas/Count" },
-                "pushes": { "$ref": "#/components/schemas/Count" },
-                "reviews": { "$ref": "#/components/schemas/Count" },
-                "comments": { "$ref": "#/components/schemas/Count" }
+                "login": {
+                  "type": "string"
+                },
+                "prs": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "pushes": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "reviews": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "comments": {
+                  "$ref": "#/components/schemas/Count"
+                }
               }
             }
           }
@@ -665,10 +1174,20 @@
         "additionalProperties": false,
         "required": ["markdown", "mode"],
         "properties": {
-          "markdown": { "type": "string", "minLength": 1 },
-          "mode": { "$ref": "#/components/schemas/Mode" },
-          "model": { "type": "string" },
-          "notice": { "type": ["string", "null"], "description": "Why the rules were used after a failed model call." }
+          "markdown": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "model": {
+            "type": "string"
+          },
+          "notice": {
+            "type": ["string", "null"],
+            "description": "Why the rules were used after a failed model call."
+          }
         }
       },
       "Compare": {
@@ -676,8 +1195,15 @@
         "additionalProperties": false,
         "required": ["end", "months", "series", "totals"],
         "properties": {
-          "end": { "$ref": "#/components/schemas/DateTime" },
-          "months": { "type": "array", "items": { "$ref": "#/components/schemas/Day" } },
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            }
+          },
           "series": {
             "type": "array",
             "minItems": 2,
@@ -687,8 +1213,15 @@
               "additionalProperties": false,
               "required": ["repo", "cumulative"],
               "properties": {
-                "repo": { "$ref": "#/components/schemas/RepoName" },
-                "cumulative": { "type": "array", "items": { "$ref": "#/components/schemas/Count" } }
+                "repo": {
+                  "$ref": "#/components/schemas/RepoName"
+                },
+                "cumulative": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Count"
+                  }
+                }
               }
             }
           },
@@ -701,13 +1234,27 @@
               "additionalProperties": false,
               "required": ["repo", "stars", "forks", "prs", "issues", "contributors", "stars_30d"],
               "properties": {
-                "repo": { "$ref": "#/components/schemas/RepoName" },
-                "stars": { "$ref": "#/components/schemas/Count" },
-                "forks": { "$ref": "#/components/schemas/Count" },
-                "prs": { "$ref": "#/components/schemas/Count" },
-                "issues": { "$ref": "#/components/schemas/Count" },
-                "contributors": { "$ref": "#/components/schemas/Count" },
-                "stars_30d": { "$ref": "#/components/schemas/Count" }
+                "repo": {
+                  "$ref": "#/components/schemas/RepoName"
+                },
+                "stars": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "forks": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "prs": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "issues": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "contributors": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "stars_30d": {
+                  "$ref": "#/components/schemas/Count"
+                }
               }
             }
           }
@@ -718,19 +1265,52 @@
         "additionalProperties": false,
         "required": ["login", "end", "found", "total", "first_seen", "last_seen", "mix", "repos", "heatmap", "monthly"],
         "properties": {
-          "login": { "type": "string" },
-          "end": { "$ref": "#/components/schemas/DateTime" },
-          "found": { "type": "boolean" },
-          "total": { "$ref": "#/components/schemas/Count" },
-          "first_seen": { "oneOf": [{ "$ref": "#/components/schemas/DateTime" }, { "type": "null" }] },
-          "last_seen": { "oneOf": [{ "$ref": "#/components/schemas/DateTime" }, { "type": "null" }] },
+          "login": {
+            "type": "string"
+          },
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "first_seen": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_seen": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "mix": {
             "type": "array",
             "items": {
               "type": "object",
               "additionalProperties": false,
               "required": ["type", "count"],
-              "properties": { "type": { "type": "string" }, "count": { "$ref": "#/components/schemas/Count" } }
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "count": {
+                  "$ref": "#/components/schemas/Count"
+                }
+              }
             }
           },
           "repos": {
@@ -740,14 +1320,24 @@
               "additionalProperties": false,
               "required": ["repo", "events", "prs", "pushes"],
               "properties": {
-                "repo": { "$ref": "#/components/schemas/RepoName" },
-                "events": { "$ref": "#/components/schemas/Count" },
-                "prs": { "$ref": "#/components/schemas/Count" },
-                "pushes": { "$ref": "#/components/schemas/Count" }
+                "repo": {
+                  "$ref": "#/components/schemas/RepoName"
+                },
+                "events": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "prs": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "pushes": {
+                  "$ref": "#/components/schemas/Count"
+                }
               }
             }
           },
-          "heatmap": { "$ref": "#/components/schemas/HeatmapCells" },
+          "heatmap": {
+            "$ref": "#/components/schemas/HeatmapCells"
+          },
           "monthly": {
             "type": "array",
             "items": {
@@ -755,8 +1345,12 @@
               "additionalProperties": false,
               "required": ["month", "events"],
               "properties": {
-                "month": { "$ref": "#/components/schemas/Day" },
-                "events": { "$ref": "#/components/schemas/Count" }
+                "month": {
+                  "$ref": "#/components/schemas/Day"
+                },
+                "events": {
+                  "$ref": "#/components/schemas/Count"
+                }
               }
             }
           }
@@ -767,19 +1361,40 @@
         "additionalProperties": false,
         "required": ["data", "meta", "rows", "statistics", "cached", "wallMs"],
         "properties": {
-          "data": { "type": "array", "maxItems": 1000, "items": { "type": "object" } },
+          "data": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "object"
+            }
+          },
           "meta": {
             "type": "array",
             "items": {
               "type": "object",
               "required": ["name", "type"],
-              "properties": { "name": { "type": "string" }, "type": { "type": "string" } }
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              }
             }
           },
-          "rows": { "$ref": "#/components/schemas/Count" },
-          "statistics": { "$ref": "#/components/schemas/Statistics" },
-          "cached": { "type": "boolean" },
-          "wallMs": { "$ref": "#/components/schemas/Count" }
+          "rows": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "statistics": {
+            "$ref": "#/components/schemas/Statistics"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "wallMs": {
+            "$ref": "#/components/schemas/Count"
+          }
         }
       },
       "Answer": {
@@ -787,27 +1402,142 @@
         "additionalProperties": false,
         "required": ["question", "title", "sql", "explanation", "chart", "mode", "result", "error"],
         "properties": {
-          "question": { "type": "string" },
-          "title": { "type": "string" },
-          "sql": { "type": "string" },
-          "explanation": { "type": "string" },
+          "question": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sql": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
           "chart": {
             "type": "object",
             "additionalProperties": false,
             "required": ["type", "x", "y"],
             "properties": {
-              "type": { "enum": ["line", "bar", "table", "number"] },
-              "x": { "type": "string" },
-              "y": { "type": "string" }
+              "type": {
+                "enum": ["line", "bar", "table", "number"]
+              },
+              "x": {
+                "type": "string"
+              },
+              "y": {
+                "type": "string"
+              }
             }
           },
-          "mode": { "$ref": "#/components/schemas/Mode" },
-          "model": { "type": "string" },
-          "notice": { "type": ["string", "null"] },
-          "result": { "oneOf": [{ "$ref": "#/components/schemas/QueryResult" }, { "type": "null" }] },
+          "mode": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "model": {
+            "type": "string"
+          },
+          "notice": {
+            "type": ["string", "null"]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/QueryResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "error": {
             "type": ["string", "null"],
             "description": "Set when the generated query was rejected by the guard or by ClickHouse."
+          }
+        }
+      },
+      "SourceNote": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to", "affects", "title", "detail"],
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/Day"
+          },
+          "to": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Day"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exclusive end; null while the change lasts."
+          },
+          "affects": {
+            "type": "string",
+            "enum": ["counts", "columns"]
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "Coverage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["end", "newest", "weeks", "notes"],
+        "properties": {
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "newest": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DateTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Time of the newest event in the source."
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["week", "events", "stars", "prs_opened", "prs_merged", "pushes"],
+              "properties": {
+                "week": {
+                  "$ref": "#/components/schemas/Day"
+                },
+                "events": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "stars": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "prs_opened": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "prs_merged": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "pushes": {
+                  "$ref": "#/components/schemas/Count"
+                }
+              }
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceNote"
+            }
           }
         }
       }

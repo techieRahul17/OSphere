@@ -17,6 +17,18 @@ function fixtures(sql, p) {
   if (has("getSetting('readonly')")) return [{ ro: mock.readonly }];
   if (/^\s*SELECT 1\s*$/.test(sql)) return [{ 1: 1 }];
 
+  // Coverage
+  if (has("toStartOfWeek(created_at, 1)) AS week"))
+    return ["2026-02-16", "2026-02-23", "2026-03-02", "2026-03-09"].map((week, i) => ({
+      week,
+      events: 24_000_000 - i * 1_000_000,
+      stars: i < 2 ? 640_000 : 80_000,
+      prs_opened: i < 2 ? 700_000 : 90_000,
+      prs_merged: i < 2 ? 490_000 : 60_000,
+      pushes: 16_000_000,
+      newest: "2026-12-16 14:59:58",
+    }));
+
   // Explore
   if (has("toStartOfHour(created_at) AS t"))
     return HOURS.flatMap((t, i) => [
