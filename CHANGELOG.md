@@ -4,6 +4,10 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+
+- Pages load about 3.4 times less data: scripts, styles and large API responses are compressed with Brotli or gzip, and static files are revalidated with ETags instead of downloaded again.
+
 ## [0.1.0] - 2026-12-22
 
 The first release: analytics for public GitHub activity on ClickHouse, with the engineering base for the versions that follow.
