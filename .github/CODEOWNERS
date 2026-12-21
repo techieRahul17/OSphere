@@ -1,0 +1,8 @@
+# Every change needs review from the maintainer.
+*                       @techieRahul17
+
+# Changes to the API contract, CI/CD and security-sensitive code are called out explicitly.
+/contracts/             @techieRahul17
+/.github/               @techieRahul17
+/server/sqlGuard.js     @techieRahul17
+/server/clickhouse.js   @techieRahul17

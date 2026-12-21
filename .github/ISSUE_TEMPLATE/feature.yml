@@ -1,0 +1,38 @@
+name: Feature
+description: Propose new behaviour or a change to an existing feature
+labels: [feature]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who needs this and what can they not do today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should OSphere do? Mention the endpoint, page or data involved.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable statements. Each one should become a test.
+      placeholder: |
+        - GET /api/repo/{owner}/{name}/lifecycle returns median and p90 time to merge per month
+        - The repository page shows the chart under "Pull requests and issues"
+    validations:
+      required: true
+  - type: input
+    id: roadmap
+    attributes:
+      label: Roadmap link
+      description: Feature name from FEATURE_MAP.md or requirement ID from docs/requirements.md, if any.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Data caveats, alternatives considered, open questions.
