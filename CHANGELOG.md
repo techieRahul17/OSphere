@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes to OSphere are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). How versions, phases and tags relate is described in [docs/release-process.md](docs/release-process.md).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-22
+
+The first release: analytics for public GitHub activity on ClickHouse, with the engineering base for the versions that follow.
+
+### Added
+
+- Explore: activity readout for the last 24 hours of the data window, events per hour, trending repositories over 1, 7 or 30 days with daily sparklines, and rising owners ranked by stars gained.
+- Repository pages: totals with 30-day growth, star history, pull request and issue flow, contribution heatmap and top contributors, with automation accounts excluded.
+- Repository names are corrected to their canonical casing.
+- Developer pages: lifetime totals, monthly contributions, contribution rhythm, activity mix and top repositories.
+- Compare: cumulative star histories and a scorecard for up to four repositories.
+- Ask: questions in plain English answered with one read-only query, with the SQL, a chart and execution statistics. Works with a configured model or with built-in rules.
+- Repository summaries in four parts: momentum, community, delivery and watch.
+- SQL page: read-only SQL over the full events table with examples and execution statistics.
+- Roadmap page and FEATURE_MAP.md generated from one source of truth.
+- Command palette (Ctrl K or /) for repositories, developers, pages and questions.
+- JSON API under `/api` described by an OpenAPI 3.1 contract, with `/api/live` and `/api/health`.
+- Safety: typed query parameters, SQL guard, read-only database settings, per-client rate limits, strict Content Security Policy and security headers.
+- Unit, integration, contract, browser and live test suites with coverage gates.
+- CI, release, nightly and security workflows; container image; contributor and agent guides.
+
+### Notes
+
+- Analytics windows end on 1 March 2026 because the public dataset's coverage drops after that date. See [ADR 0003](docs/adr/0003-fixed-data-end.md).
+- Merged pull requests are detected with `merged_at`, because the public dataset stopped filling the `merged` flag in 2024.
+
+[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.1.0...develop
+[0.1.0]: https://github.com/techieRahul17/osphere/releases/tag/v0.1.0
