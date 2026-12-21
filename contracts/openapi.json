@@ -1,0 +1,816 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OSphere API",
+    "version": "0.1.0",
+    "summary": "Open-source analytics over public GitHub events.",
+    "description": "All analytics windows end at the configured data end (`dataEnd` in /api/health). Times are UTC. Every error response has the shape `{ \"error\": string }` with a message written for people.",
+    "license": { "name": "Apache-2.0", "identifier": "Apache-2.0" }
+  },
+  "servers": [{ "url": "http://localhost:4317" }],
+  "tags": [
+    { "name": "Service" },
+    { "name": "Explore" },
+    { "name": "Repository" },
+    { "name": "Developer" },
+    { "name": "Query" }
+  ],
+  "paths": {
+    "/api/live": {
+      "get": {
+        "tags": ["Service"],
+        "operationId": "live",
+        "summary": "Liveness probe. Does not contact ClickHouse.",
+        "responses": { "200": { "$ref": "#/components/responses/Live" } }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": ["Service"],
+        "operationId": "health",
+        "summary": "Readiness: ClickHouse connectivity, assistant mode and the data window.",
+        "responses": { "200": { "$ref": "#/components/responses/Health" } }
+      }
+    },
+    "/api/pulse": {
+      "get": {
+        "tags": ["Explore"],
+        "operationId": "pulse",
+        "summary": "Event totals and an hourly series for the 24 hours before the data end.",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Pulse" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/trending": {
+      "get": {
+        "tags": ["Explore"],
+        "operationId": "trending",
+        "summary": "Repositories ranked by new unique stargazers.",
+        "parameters": [{ "$ref": "#/components/parameters/Days" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Trending" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/creators": {
+      "get": {
+        "tags": ["Explore"],
+        "operationId": "risingOwners",
+        "summary": "Accounts whose repositories gained the most stars.",
+        "parameters": [{ "$ref": "#/components/parameters/Days" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Creators" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/search": {
+      "get": {
+        "tags": ["Explore"],
+        "operationId": "search",
+        "summary": "Repositories and developers whose names contain the text. Fewer than 2 characters returns empty lists.",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string", "maxLength": 80 } }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Search" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/repo/{owner}/{name}/overview": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "repoOverview",
+        "summary": "Lifetime and 30-day metrics. When the name is not found but another casing is, `redirect` holds the canonical name.",
+        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/RepoOverview" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/repo/{owner}/{name}/stars": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "repoStars",
+        "summary": "New stars per month and the running total.",
+        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/RepoStars" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/repo/{owner}/{name}/flow": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "repoFlow",
+        "summary": "Pull requests opened and merged, issues opened and closed, per month for 24 months.",
+        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/RepoFlow" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/repo/{owner}/{name}/heatmap": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "repoHeatmap",
+        "summary": "Contributions by weekday and hour over 12 months.",
+        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/RepoHeatmap" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/repo/{owner}/{name}/contributors": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "repoContributors",
+        "summary": "Top people over 12 months, automation accounts excluded.",
+        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/RepoContributors" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/repo/{owner}/{name}/brief": {
+      "post": {
+        "tags": ["Repository"],
+        "operationId": "repoSummary",
+        "summary": "A four-part written summary of the repository's metrics. Rate limited.",
+        "parameters": [{ "$ref": "#/components/parameters/Owner" }, { "$ref": "#/components/parameters/Name" }],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Summary" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/compare": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "compare",
+        "summary": "Cumulative monthly stars and totals for 2 to 4 repositories, in request order.",
+        "parameters": [
+          {
+            "name": "repos",
+            "in": "query",
+            "required": true,
+            "description": "Comma-separated owner/name list.",
+            "schema": { "type": "string" },
+            "example": "facebook/react,vuejs/core"
+          }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Compare" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/developer/{login}": {
+      "get": {
+        "tags": ["Developer"],
+        "operationId": "developer",
+        "summary": "Lifetime activity of a GitHub account. Logins are case-sensitive.",
+        "parameters": [
+          {
+            "name": "login",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_.\\[\\]-]{1,60}$" }
+          }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Developer" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/sql": {
+      "post": {
+        "tags": ["Query"],
+        "operationId": "runSql",
+        "summary": "Runs one read-only SELECT, capped at 1,000 rows. Rate limited.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["sql"],
+                "properties": { "sql": { "type": "string", "maxLength": 20000 } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/QueryResult" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/ask": {
+      "post": {
+        "tags": ["Query"],
+        "operationId": "ask",
+        "summary": "Answers a question with one generated query. Query errors are returned in `error` with status 200. Rate limited.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["question"],
+                "properties": { "question": { "type": "string", "minLength": 3, "maxLength": 1000 } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Answer" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Days": {
+        "name": "days",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "integer", "enum": [1, 7, 30], "default": 7 }
+      },
+      "Owner": {
+        "name": "owner",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$" }
+      },
+      "Name": {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$" }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Error",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "RateLimited": {
+        "description": "Too many requests from this client in the current minute.",
+        "headers": {
+          "Retry-After": {
+            "schema": { "type": "integer" },
+            "description": "Seconds until the next request is allowed."
+          }
+        },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Live": {
+        "description": "Alive",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Live" } } }
+      },
+      "Health": {
+        "description": "Health",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } }
+      },
+      "Pulse": {
+        "description": "Pulse",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pulse" } } }
+      },
+      "Trending": {
+        "description": "Trending",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Trending" } } }
+      },
+      "Creators": {
+        "description": "Rising owners",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Creators" } } }
+      },
+      "Search": {
+        "description": "Search results",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Search" } } }
+      },
+      "RepoOverview": {
+        "description": "Overview",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RepoOverview" } } }
+      },
+      "RepoStars": {
+        "description": "Star history",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RepoStars" } } }
+      },
+      "RepoFlow": {
+        "description": "Flow",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RepoFlow" } } }
+      },
+      "RepoHeatmap": {
+        "description": "Heatmap",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RepoHeatmap" } } }
+      },
+      "RepoContributors": {
+        "description": "Contributors",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RepoContributors" } } }
+      },
+      "Summary": {
+        "description": "Summary",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Summary" } } }
+      },
+      "Compare": {
+        "description": "Comparison",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Compare" } } }
+      },
+      "Developer": {
+        "description": "Developer",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Developer" } } }
+      },
+      "QueryResult": {
+        "description": "Query result",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QueryResult" } } }
+      },
+      "Answer": {
+        "description": "Answer",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Answer" } } }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": { "error": { "type": "string", "minLength": 1 } }
+      },
+      "Count": { "type": "integer", "minimum": 0 },
+      "DateTime": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$",
+        "description": "UTC, as YYYY-MM-DD hh:mm:ss"
+      },
+      "Day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+      "RepoName": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+      "Statistics": {
+        "type": "object",
+        "required": ["elapsed", "rows_read", "bytes_read"],
+        "properties": {
+          "elapsed": { "type": "number" },
+          "rows_read": { "type": "integer" },
+          "bytes_read": { "type": "integer" }
+        }
+      },
+      "Live": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ok", "version"],
+        "properties": { "ok": { "const": true }, "version": { "type": "string" } }
+      },
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "clickhouse", "ai", "dataEnd"],
+        "properties": {
+          "version": { "type": "string" },
+          "clickhouse": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ok", "url"],
+            "properties": {
+              "ok": { "type": "boolean" },
+              "latencyMs": { "type": "integer" },
+              "url": { "type": "string" },
+              "error": { "type": "string" }
+            }
+          },
+          "ai": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["enabled", "model", "reason"],
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "model": { "type": "string" },
+              "reason": { "type": ["string", "null"] }
+            }
+          },
+          "dataEnd": { "$ref": "#/components/schemas/DateTime" }
+        }
+      },
+      "Pulse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["end", "series", "totals", "statistics"],
+        "properties": {
+          "end": { "$ref": "#/components/schemas/DateTime" },
+          "series": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["t", "type", "c"],
+              "properties": {
+                "t": { "$ref": "#/components/schemas/DateTime" },
+                "type": { "type": "string" },
+                "c": { "$ref": "#/components/schemas/Count" }
+              }
+            }
+          },
+          "totals": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["events", "developers", "repos", "stars", "prs", "pushes"],
+            "properties": {
+              "events": { "$ref": "#/components/schemas/Count" },
+              "developers": { "$ref": "#/components/schemas/Count" },
+              "repos": { "$ref": "#/components/schemas/Count" },
+              "stars": { "$ref": "#/components/schemas/Count" },
+              "prs": { "$ref": "#/components/schemas/Count" },
+              "pushes": { "$ref": "#/components/schemas/Count" }
+            }
+          },
+          "statistics": { "$ref": "#/components/schemas/Statistics" }
+        }
+      },
+      "Trending": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["end", "days", "repos"],
+        "properties": {
+          "end": { "$ref": "#/components/schemas/DateTime" },
+          "days": { "enum": [1, 7, 30] },
+          "statistics": { "$ref": "#/components/schemas/Statistics" },
+          "repos": {
+            "type": "array",
+            "maxItems": 25,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["repo", "stars", "forks", "prs", "spark"],
+              "properties": {
+                "repo": { "$ref": "#/components/schemas/RepoName" },
+                "stars": { "$ref": "#/components/schemas/Count" },
+                "forks": { "$ref": "#/components/schemas/Count" },
+                "prs": { "$ref": "#/components/schemas/Count" },
+                "spark": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Count" },
+                  "description": "New stars per day, oldest first."
+                }
+              }
+            }
+          }
+        }
+      },
+      "Creators": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["end", "days", "creators"],
+        "properties": {
+          "end": { "$ref": "#/components/schemas/DateTime" },
+          "days": { "enum": [1, 7, 30] },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["owner", "stars", "repos", "top_repo"],
+              "properties": {
+                "owner": { "type": "string" },
+                "stars": { "$ref": "#/components/schemas/Count" },
+                "repos": { "$ref": "#/components/schemas/Count" },
+                "top_repo": { "$ref": "#/components/schemas/RepoName" }
+              }
+            }
+          }
+        }
+      },
+      "Search": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repos", "developers"],
+        "properties": {
+          "repos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "stars"],
+              "properties": { "name": { "type": "string" }, "stars": { "$ref": "#/components/schemas/Count" } }
+            }
+          },
+          "developers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "prs"],
+              "properties": { "name": { "type": "string" }, "prs": { "$ref": "#/components/schemas/Count" } }
+            }
+          }
+        }
+      },
+      "RepoOverview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repo",
+          "end",
+          "found",
+          "statistics",
+          "stars",
+          "forks",
+          "prs_opened",
+          "prs_merged",
+          "issues_opened",
+          "issues_closed",
+          "releases",
+          "contributors",
+          "stars_30d",
+          "stars_prev_30d",
+          "contributors_30d",
+          "first_seen",
+          "last_seen"
+        ],
+        "properties": {
+          "repo": { "$ref": "#/components/schemas/RepoName" },
+          "end": { "$ref": "#/components/schemas/DateTime" },
+          "found": { "type": "boolean" },
+          "redirect": {
+            "$ref": "#/components/schemas/RepoName",
+            "description": "Canonical casing when `repo` was not found."
+          },
+          "statistics": { "$ref": "#/components/schemas/Statistics" },
+          "stars": { "$ref": "#/components/schemas/Count" },
+          "forks": { "$ref": "#/components/schemas/Count" },
+          "prs_opened": { "$ref": "#/components/schemas/Count" },
+          "prs_merged": { "$ref": "#/components/schemas/Count" },
+          "issues_opened": { "$ref": "#/components/schemas/Count" },
+          "issues_closed": { "$ref": "#/components/schemas/Count" },
+          "releases": { "$ref": "#/components/schemas/Count" },
+          "contributors": { "$ref": "#/components/schemas/Count" },
+          "stars_30d": { "$ref": "#/components/schemas/Count" },
+          "stars_prev_30d": { "$ref": "#/components/schemas/Count" },
+          "contributors_30d": { "$ref": "#/components/schemas/Count" },
+          "first_seen": { "$ref": "#/components/schemas/DateTime" },
+          "last_seen": { "$ref": "#/components/schemas/DateTime" }
+        }
+      },
+      "RepoStars": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "points"],
+        "properties": {
+          "repo": { "$ref": "#/components/schemas/RepoName" },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["month", "stars", "total"],
+              "properties": {
+                "month": { "$ref": "#/components/schemas/Day" },
+                "stars": { "$ref": "#/components/schemas/Count" },
+                "total": { "$ref": "#/components/schemas/Count" }
+              }
+            }
+          }
+        }
+      },
+      "RepoFlow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "points"],
+        "properties": {
+          "repo": { "$ref": "#/components/schemas/RepoName" },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["month", "prs_opened", "prs_merged", "issues_opened", "issues_closed"],
+              "properties": {
+                "month": { "$ref": "#/components/schemas/Day" },
+                "prs_opened": { "$ref": "#/components/schemas/Count" },
+                "prs_merged": { "$ref": "#/components/schemas/Count" },
+                "issues_opened": { "$ref": "#/components/schemas/Count" },
+                "issues_closed": { "$ref": "#/components/schemas/Count" }
+              }
+            }
+          }
+        }
+      },
+      "HeatmapCells": {
+        "type": "array",
+        "description": "[hour 0-23, weekday 0 = Monday ... 6 = Sunday, count]",
+        "items": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "integer", "minimum": 0, "maximum": 23 },
+            { "type": "integer", "minimum": 0, "maximum": 6 },
+            { "$ref": "#/components/schemas/Count" }
+          ],
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "RepoHeatmap": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "cells"],
+        "properties": {
+          "repo": { "$ref": "#/components/schemas/RepoName" },
+          "cells": { "$ref": "#/components/schemas/HeatmapCells" }
+        }
+      },
+      "RepoContributors": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "contributors"],
+        "properties": {
+          "repo": { "$ref": "#/components/schemas/RepoName" },
+          "contributors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["login", "prs", "pushes", "reviews", "comments"],
+              "properties": {
+                "login": { "type": "string" },
+                "prs": { "$ref": "#/components/schemas/Count" },
+                "pushes": { "$ref": "#/components/schemas/Count" },
+                "reviews": { "$ref": "#/components/schemas/Count" },
+                "comments": { "$ref": "#/components/schemas/Count" }
+              }
+            }
+          }
+        }
+      },
+      "Mode": {
+        "enum": ["model", "rules"],
+        "description": "model: written by the configured model. rules: built-in rules (no model configured, or the model call failed)."
+      },
+      "Summary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["markdown", "mode"],
+        "properties": {
+          "markdown": { "type": "string", "minLength": 1 },
+          "mode": { "$ref": "#/components/schemas/Mode" },
+          "model": { "type": "string" },
+          "notice": { "type": ["string", "null"], "description": "Why the rules were used after a failed model call." }
+        }
+      },
+      "Compare": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["end", "months", "series", "totals"],
+        "properties": {
+          "end": { "$ref": "#/components/schemas/DateTime" },
+          "months": { "type": "array", "items": { "$ref": "#/components/schemas/Day" } },
+          "series": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["repo", "cumulative"],
+              "properties": {
+                "repo": { "$ref": "#/components/schemas/RepoName" },
+                "cumulative": { "type": "array", "items": { "$ref": "#/components/schemas/Count" } }
+              }
+            }
+          },
+          "totals": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["repo", "stars", "forks", "prs", "issues", "contributors", "stars_30d"],
+              "properties": {
+                "repo": { "$ref": "#/components/schemas/RepoName" },
+                "stars": { "$ref": "#/components/schemas/Count" },
+                "forks": { "$ref": "#/components/schemas/Count" },
+                "prs": { "$ref": "#/components/schemas/Count" },
+                "issues": { "$ref": "#/components/schemas/Count" },
+                "contributors": { "$ref": "#/components/schemas/Count" },
+                "stars_30d": { "$ref": "#/components/schemas/Count" }
+              }
+            }
+          }
+        }
+      },
+      "Developer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["login", "end", "found", "total", "first_seen", "last_seen", "mix", "repos", "heatmap", "monthly"],
+        "properties": {
+          "login": { "type": "string" },
+          "end": { "$ref": "#/components/schemas/DateTime" },
+          "found": { "type": "boolean" },
+          "total": { "$ref": "#/components/schemas/Count" },
+          "first_seen": { "oneOf": [{ "$ref": "#/components/schemas/DateTime" }, { "type": "null" }] },
+          "last_seen": { "oneOf": [{ "$ref": "#/components/schemas/DateTime" }, { "type": "null" }] },
+          "mix": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "count"],
+              "properties": { "type": { "type": "string" }, "count": { "$ref": "#/components/schemas/Count" } }
+            }
+          },
+          "repos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["repo", "events", "prs", "pushes"],
+              "properties": {
+                "repo": { "$ref": "#/components/schemas/RepoName" },
+                "events": { "$ref": "#/components/schemas/Count" },
+                "prs": { "$ref": "#/components/schemas/Count" },
+                "pushes": { "$ref": "#/components/schemas/Count" }
+              }
+            }
+          },
+          "heatmap": { "$ref": "#/components/schemas/HeatmapCells" },
+          "monthly": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["month", "events"],
+              "properties": {
+                "month": { "$ref": "#/components/schemas/Day" },
+                "events": { "$ref": "#/components/schemas/Count" }
+              }
+            }
+          }
+        }
+      },
+      "QueryResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["data", "meta", "rows", "statistics", "cached", "wallMs"],
+        "properties": {
+          "data": { "type": "array", "maxItems": 1000, "items": { "type": "object" } },
+          "meta": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "type"],
+              "properties": { "name": { "type": "string" }, "type": { "type": "string" } }
+            }
+          },
+          "rows": { "$ref": "#/components/schemas/Count" },
+          "statistics": { "$ref": "#/components/schemas/Statistics" },
+          "cached": { "type": "boolean" },
+          "wallMs": { "$ref": "#/components/schemas/Count" }
+        }
+      },
+      "Answer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["question", "title", "sql", "explanation", "chart", "mode", "result", "error"],
+        "properties": {
+          "question": { "type": "string" },
+          "title": { "type": "string" },
+          "sql": { "type": "string" },
+          "explanation": { "type": "string" },
+          "chart": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "x", "y"],
+            "properties": {
+              "type": { "enum": ["line", "bar", "table", "number"] },
+              "x": { "type": "string" },
+              "y": { "type": "string" }
+            }
+          },
+          "mode": { "$ref": "#/components/schemas/Mode" },
+          "model": { "type": "string" },
+          "notice": { "type": ["string", "null"] },
+          "result": { "oneOf": [{ "$ref": "#/components/schemas/QueryResult" }, { "type": "null" }] },
+          "error": {
+            "type": ["string", "null"],
+            "description": "Set when the generated query was rejected by the guard or by ClickHouse."
+          }
+        }
+      }
+    }
+  }
+}
