@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+node_modules
+coverage
+playwright-report
+test-results
+tests
+docs
+scripts
+contracts
+clickhouse
+*.md
+.env
+.env.*
