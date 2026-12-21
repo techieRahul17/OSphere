@@ -64,7 +64,7 @@ Own the data: remove the dependency on the public playground and its coverage ga
 
 1. **Cluster and ingest** (`v0.2.0-alpha`): Provision ClickHouse with clickhouse/schema.sql; Hourly GH Archive loader with gap detection and replay.
 2. **Rollups and cutover** (`v0.2.0-beta`): Materialized daily rollups; Move trending, compare and star history to rollups; Coverage monitor and alerts.
-3. **Enrichment** (`v0.2.0-rc`): GitHub metadata enrichment; Full backfill and OSPHERE_DATA_END=auto in production.
+3. **Enrichment** (`v0.2.0-rc`): GitHub metadata enrichment; Full backfill; the data end advances only over periods with complete coverage.
 
 Exit criteria: Data lag under 2 hours for 30 consecutive days; p95 under 800 ms on rollup endpoints; No unalerted ingest gap.
 
@@ -73,7 +73,7 @@ Exit criteria: Data lag under 2 hours for 30 consecutive days; p95 under 800 ms 
 | Self-hosted cluster and hourly ingest | Data platform | P0 | planned | Own ClickHouse cluster loading every GH Archive hour, with gap detection and replay. |
 | Materialized rollups | Data platform | P0 | planned | Daily per-repository and per-developer rollups kept current by materialized views (DDL in clickhouse/schema.sql). |
 | Coverage monitor | Data platform | P0 | planned | Daily check of event volume per type against a 28-day baseline; alerts when coverage drops. |
-| GitHub metadata enrichment | Data platform | P1 | planned | Language, topics, license and owner type from the GitHub API, refreshed weekly. |
+| GitHub metadata enrichment | Data platform | P1 | planned | Language, topics, license and owner type from the GitHub API, refreshed weekly; star, pull request and issue totals for tracked repositories, because the public event feed has been sampled thinly since March 2026. |
 
 ## 0.3 Repository intelligence
 

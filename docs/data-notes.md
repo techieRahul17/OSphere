@@ -50,7 +50,17 @@ Issue events, issue comments, reviews, releases and stars still carry their full
 
 ## Event volume from March 2026
 
-The playground's event volume falls sharply from March 2026: monthly stars drop from about 3 million to under 100,000. This is why every window ends at `OSPHERE_DATA_END`, 2026-03-01 by default ([ADR 0003](adr/0003-fixed-data-end.md)). The nightly live tests fail if coverage before that date degrades.
+GitHub's public event feed, and so GH Archive, carries far less from March 2026. The ClickHouse playground matches GH Archive exactly for the hours checked, so the loss is upstream and an owned copy of GH Archive does not recover it.
+
+| Period            | GH Archive file per hour | Events per hour | Stars per hour | Pull request events per hour |
+| ----------------- | ------------------------ | --------------- | -------------- | ---------------------------- |
+| February 2026     | 37 to 45 MB              | about 118,000   | about 3,250    | about 11,300                 |
+| April 2026        | about 26 MB              | about 158,000   | about 960      | about 2,700                  |
+| From October 2026 | 3 to 5 MB                | 4,000 to 9,500  | about 260      | about 1,500                  |
+
+From March 2026 the feed is dominated by pushes and samples stars, forks and pull requests much more thinly; from October 2026 every type is thin. Counts after February 2026 are therefore not comparable with earlier ones, which is why every window ends at `OSPHERE_DATA_END`, 2026-03-01 by default ([ADR 0003](adr/0003-fixed-data-end.md)). Measured on the hours 2026-02-10 15:00, 2026-04-15 15:00 and 2026-11-15 15:00 UTC.
+
+Restoring complete counts for recent periods needs a different source, such as the GitHub API for the repositories OSphere tracks. This is now part of the enrichment phase of version 0.2.
 
 ## Automation accounts
 

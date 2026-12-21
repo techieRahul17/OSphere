@@ -437,7 +437,7 @@ export const PILLARS = [
         release: "0.2",
         priority: "P1",
         status: "planned",
-        desc: "Language, topics, license and owner type from the GitHub API, refreshed weekly.",
+        desc: "Language, topics, license and owner type from the GitHub API, refreshed weekly; star, pull request and issue totals for tracked repositories, because the public event feed has been sampled thinly since March 2026.",
       },
       {
         name: "Streaming ingest",
@@ -568,7 +568,10 @@ export const VERSIONS = [
       },
       {
         name: "Enrichment",
-        items: ["GitHub metadata enrichment", "Full backfill and OSPHERE_DATA_END=auto in production"],
+        items: [
+          "GitHub metadata enrichment",
+          "Full backfill; the data end advances only over periods with complete coverage",
+        ],
       },
     ],
     exit: [
