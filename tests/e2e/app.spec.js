@@ -1,0 +1,187 @@
+// User journeys through the web app. External avatar requests are blocked, which also exercises the fallback.
+import { test, expect } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/https:\/\/(github\.com|avatars\.githubusercontent\.com)\//, (route) => route.abort());
+  page.errors = [];
+  page.on("pageerror", (err) => page.errors.push(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && !/Failed to load resource/.test(msg.text())) page.errors.push(msg.text());
+  });
+});
+
+test.afterEach(async ({ page }) => {
+  expect(page.errors, "no script errors or CSP violations").toEqual([]);
+});
+
+test("explore shows the activity readout, trending repositories and rising owners", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("Explore - OSphere");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Open-source activity");
+  await expect(page.locator("#pulse-figures .figure")).toHaveCount(6);
+  await expect(page.locator("#pulse-figures .figure.star .label")).toHaveText("new stars");
+  await expect(page.locator("#pulse-figures .figure.star .value")).toHaveText("109,271");
+  await expect(page.locator("#trending tbody tr")).toHaveCount(2);
+  await expect(page.locator("#owners .list a").first()).toContainText("openclaw");
+  await expect(page.locator("#status-ch")).toContainText("ClickHouse");
+  await expect(page.locator("#status-ai")).toHaveText("Assistant on built-in rules");
+  await expect(page.locator("#status-version")).toHaveText("Version 0.1.0");
+});
+
+test("trending range buttons switch the window", async ({ page }) => {
+  await page.goto("/");
+  const group = page.getByRole("group", { name: "Time range" });
+  await expect(group.getByRole("button", { name: "7 days" })).toHaveAttribute("aria-pressed", "true");
+  await group.getByRole("button", { name: "30 days" }).click();
+  await expect(group.getByRole("button", { name: "30 days" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#trend-note")).toContainText("30 days to 1 Mar 2026");
+});
+
+test("a trending row opens the repository page, which can be summarized", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#trending tbody tr").nth(1).click();
+  await expect(page).toHaveURL(/#\/repo\/facebook\/react$/);
+  await expect(page.locator("#repo-figures .figure")).toHaveCount(6);
+  await expect(page.locator("#repo-figures")).toContainText("290,257");
+  await expect(page.locator("#repo-figures")).toContainText("66% merged");
+  await expect(page.locator("#contributors tbody tr")).toHaveCount(1);
+  await expect(page.locator("#stars canvas")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Summarize" }).click();
+  const summary = page.locator("#summary .summary");
+  await expect(summary.locator("strong")).toHaveText(["Momentum.", "Community.", "Delivery.", "Watch."]);
+  await expect(page.locator("#summary .mode")).toContainText("built-in rules");
+});
+
+test("repository names are corrected to their canonical casing", async ({ page }) => {
+  await page.goto("/#/repo/FACEBOOK/React");
+  await expect(page).toHaveURL(/#\/repo\/facebook\/react$/);
+});
+
+test("an unknown repository explains what to do next", async ({ page }) => {
+  await page.goto("/#/repo/nobody/nothing");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("No public activity for nobody/nothing");
+});
+
+test("avatars that fail to load become initials", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  await expect(page.locator(".entity span.avatar")).toHaveText("F");
+});
+
+test("the developer page shows totals, rhythm and repositories", async ({ page }) => {
+  await page.goto("/#/dev/gaearon");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("gaearon");
+  await expect(page.locator("#dev-figures")).toContainText("7,400");
+  await expect(page.locator("#dev-repos .list a")).toHaveCount(1);
+  await page.goto("/#/dev/ghost");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("No public activity for ghost");
+});
+
+test("the command palette opens with Ctrl K and navigates", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Control+k");
+  const input = page.getByRole("combobox");
+  await expect(input).toBeFocused();
+  await input.fill("facebook/react");
+  await expect(page.getByRole("option").first()).toContainText("Open repository facebook/react");
+  await input.press("Enter");
+  await expect(page).toHaveURL(/#\/repo\/facebook\/react$/);
+  await expect(page.locator("#palette")).toBeHidden();
+
+  await page.keyboard.press("/");
+  await expect(input).toBeFocused();
+  await input.fill("rea");
+  await expect(page.getByRole("option", { name: /facebook\/react/ }).last()).toBeVisible();
+  await input.press("Escape");
+  await expect(page.locator("#palette")).toBeHidden();
+});
+
+test("asking from Explore shows an answer, a chart hint and the SQL", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByPlaceholder("Ask about stars, pull requests, issues or contributors")
+    .fill("Most forked repositories in the last 7 days");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page).toHaveURL(/#\/ask\?q=Most%20forked/);
+  await expect(page.locator("#answer h2").first()).toHaveText("Most forked repositories in the last 7 days");
+  await expect(page.locator("#answer table tbody tr")).toHaveCount(2);
+  await expect(page.locator("#answer .code")).toContainText("ForkEvent");
+  await expect(page.locator("#answer .mode")).toContainText("built-in rules");
+  await expect(page.locator("#answer .stats")).toContainText("rows read");
+
+  await page.getByRole("link", { name: "Open in SQL page" }).click();
+  await expect(page).toHaveURL(/#\/sql\?q=/);
+  await expect(page.locator("#sql")).toHaveValue(/ForkEvent/);
+});
+
+test("example questions run with one click", async ({ page }) => {
+  await page.goto("/#/ask");
+  await page.getByRole("button", { name: "Top contributors to facebook/react" }).click();
+  await expect(page.locator("#answer h2").first()).toHaveText("Top contributors to facebook/react");
+});
+
+test("the SQL page runs queries with Ctrl Enter and shows readable errors", async ({ page }) => {
+  await page.goto("/#/sql");
+  const editor = page.locator("#sql");
+  await editor.fill("SELECT nope");
+  await editor.press("Control+Enter");
+  await expect(page.locator("#sql-out .error")).toContainText("Missing columns");
+
+  await editor.fill("DROP TABLE github_events");
+  await page.getByRole("button", { name: "Run query" }).click();
+  await expect(page.locator("#sql-out .error")).toContainText("Only SELECT queries can run here");
+
+  await page.locator("#examples").selectOption({ index: 1 });
+  await expect(editor).toHaveValue(/WatchEvent/);
+  await page.getByRole("button", { name: "Run query" }).click();
+  await expect(page.locator("#sql-out table tbody tr")).toHaveCount(2);
+  await expect(page.locator("#sql-out tbody a").first()).toHaveAttribute("href", "#/repo/facebook/react");
+});
+
+test("compare starts with three repositories and validates additions", async ({ page }) => {
+  await page.goto("/#/compare");
+  await expect(page.locator("#picked span")).toHaveCount(3);
+  await expect(page.locator("#scorecard th")).toHaveCount(4);
+  await expect(page.locator("#scorecard td.lead").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Remove vuejs/vue" }).click();
+  await expect(page.locator("#picked span")).toHaveCount(2);
+  await expect(page).toHaveURL(/repos=facebook%2Freact,sveltejs%2Fsvelte/);
+
+  await page.getByPlaceholder("owner/name").fill("not a repo");
+  await page.getByRole("button", { name: "Add" }).click();
+  await expect(page.locator("#toast")).toContainText("owner/name");
+
+  await page.getByPlaceholder("owner/name").fill("https://github.com/vuejs/core");
+  await page.getByRole("button", { name: "Add" }).click();
+  await expect(page.locator("#picked span")).toHaveCount(3);
+});
+
+test("the roadmap lists versions and filters features", async ({ page }) => {
+  await page.goto("/#/roadmap");
+  await expect(page.locator(".version")).toHaveCount(8);
+  await expect(page.locator(".version.released .num")).toHaveText("0.1");
+  await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Live" }).click();
+  const badges = page.locator("#feature-table .badge");
+  await expect(badges.first()).toHaveText("Live");
+  expect(await badges.filter({ hasText: "Planned" }).count()).toBe(0);
+  await page.locator("#release-filter").selectOption("0.2");
+  await expect(page.locator("#feature-table")).toContainText("No features match");
+});
+
+test("the old features address redirects to the roadmap, unknown pages say so", async ({ page }) => {
+  await page.goto("/#/features");
+  await expect(page).toHaveURL(/#\/roadmap$/);
+  await page.goto("/#/nowhere");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist");
+});
+
+test("every page has one main heading and keyboard-reachable navigation", async ({ page }) => {
+  for (const hash of ["#/", "#/ask", "#/compare", "#/sql", "#/roadmap", "#/repo/facebook/react", "#/dev/gaearon"]) {
+    await page.goto("/" + hash);
+    await expect(page.locator("main h1")).toHaveCount(1);
+  }
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+});

@@ -1,0 +1,108 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  esc,
+  fmt,
+  compact,
+  bytes,
+  pct,
+  date,
+  lastIncludedDay,
+  ownerOf,
+  repoHref,
+  devHref,
+  avatar,
+  repoName,
+  sparkline,
+  figure,
+  miniMarkdown,
+  highlightSql,
+} from "../../web/js/ui.js";
+
+const XSS = `<img src=x onerror="alert(1)">'&`;
+
+test("esc neutralises every HTML metacharacter", () => {
+  assert.equal(esc(XSS), "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;&#39;&amp;");
+  assert.equal(esc(null), "");
+  assert.equal(esc(0), "0");
+});
+
+test("number formatting", () => {
+  assert.equal(fmt(1234567), "1,234,567");
+  assert.equal(fmt(undefined), "0");
+  assert.equal(compact(999), "999");
+  assert.equal(compact(9999), "9,999");
+  assert.equal(compact(12_345), "12.3K");
+  assert.equal(compact(2_000_000), "2M");
+  assert.equal(compact(11_200_000_000), "11.2B");
+  assert.equal(compact(-15_000), "-15K");
+  assert.equal(bytes(512), "512 B");
+  assert.equal(bytes(1536), "1.5 KB");
+  assert.equal(bytes(48_000_000), "46 MB");
+  assert.equal(pct(1, 3), 33);
+  assert.equal(pct(1, 0), null);
+});
+
+test("dates are formatted in UTC", () => {
+  assert.equal(date("2026-02-28 23:30:00"), "28 Feb 2026");
+  assert.equal(date(""), "");
+  assert.equal(date("not a date"), "");
+  assert.equal(lastIncludedDay("2026-03-01 00:00:00"), "28 Feb 2026");
+  assert.equal(lastIncludedDay("garbage"), "");
+});
+
+test("links encode names safely", () => {
+  assert.equal(ownerOf("facebook/react"), "facebook");
+  assert.equal(repoHref("facebook/react"), "#/repo/facebook/react");
+  assert.equal(repoHref("a b/c?d"), "#/repo/a%20b/c%3Fd");
+  assert.equal(devHref("user#1"), "#/dev/user%231");
+});
+
+test("avatar and repoName escape untrusted names", () => {
+  const html = avatar(`"><script>x</script>`) + repoName(`<b>/<i>`);
+  assert.ok(!html.includes("<script>"));
+  assert.ok(!html.includes("<b>"));
+  assert.match(avatar("torvalds"), /data-initial="T"/);
+  assert.match(avatar("-x"), /data-initial="\?"/);
+});
+
+test("figure escapes its label and keeps the raw value for counting", () => {
+  const html = figure(XSS, 1234, { star: true });
+  assert.ok(!html.includes("<img"));
+  assert.match(html, /data-count="1234"/);
+  assert.match(html, /class="figure star"/);
+});
+
+test("sparkline draws one point per value and handles flat or empty input", () => {
+  const svg = sparkline([0, 5, 10]);
+  assert.equal((svg.match(/[ML]/g) || []).length, 3);
+  assert.doesNotThrow(() => sparkline([0, 0, 0]));
+  assert.equal(sparkline([]), "");
+  assert.equal(sparkline(undefined), "");
+});
+
+test("miniMarkdown renders bold, code, lists and paragraphs", () => {
+  assert.equal(miniMarkdown("**Momentum.** fast"), "<p><strong>Momentum.</strong> fast</p>");
+  assert.equal(miniMarkdown("a\n\nb"), "<p>a</p><p>b</p>");
+  assert.equal(miniMarkdown("- one\n- `two`"), "<ul><li>one</li><li><code>two</code></li></ul>");
+  assert.equal(miniMarkdown("line1\nline2"), "<p>line1<br>line2</p>");
+});
+
+test("miniMarkdown never emits markup from its input", () => {
+  const out = miniMarkdown(`**${XSS}**\n\n- <script>alert(1)</script>`);
+  assert.ok(!/<img|<script/i.test(out));
+});
+
+test("highlightSql colours keywords, strings and numbers without breaking escaping", () => {
+  const out = highlightSql("SELECT count() FROM t WHERE name = 'SELECT <x>' LIMIT 10");
+  assert.match(out, /<span class="tok-kw">SELECT<\/span> count\(\)/);
+  assert.match(out, /<span class="tok-str">&#39;SELECT &lt;x&gt;&#39;<\/span>/);
+  assert.match(out, /<span class="tok-num">10<\/span>/);
+  assert.equal((out.match(/tok-kw">SELECT/g) || []).length, 1, "keywords inside strings stay plain");
+  assert.ok(!highlightSql("SELECT '<script>'").includes("<script>"));
+});
+
+test("highlightSql leaves HTML entities intact", () => {
+  assert.ok(highlightSql("SELECT 'a&b'").includes("&amp;"));
+  assert.ok(!highlightSql("SELECT '&#39;'").includes('tok-num">39'));
+});
