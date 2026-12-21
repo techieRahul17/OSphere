@@ -6,6 +6,7 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Added
 
+- GH Archive loader for an owned ClickHouse cluster (`npm run ingest`): loads each archive hour exactly once, repairs interrupted hours, replays ranges and reports gaps. Handles both the full and the trimmed event payloads. See docs/ingest.md.
 - Panels that fail to load show a Try again button.
 - Every chart has a one-sentence text alternative for screen readers, such as the total stars and the busiest month.
 

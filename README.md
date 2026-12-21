@@ -48,15 +48,16 @@ All settings are listed in [docs/architecture.md](docs/architecture.md#configura
 
 ## Development
 
-| Command                          | What it does                                                        |
-| -------------------------------- | ------------------------------------------------------------------- |
-| `npm run dev`                    | Start with automatic restart on changes                             |
-| `npm run check`                  | Lint, all tests with coverage gates, docs in sync: what CI requires |
-| `npm test`                       | Unit, integration and contract tests with coverage                  |
-| `npm run test:e2e`               | Browser tests (run `npx playwright install chromium` once)          |
-| `npm run test:live`              | Smoke tests against the real data source                            |
-| `npm run lint`, `npm run format` | ESLint and Prettier                                                 |
-| `npm run docs`                   | Regenerate FEATURE_MAP.md from `web/js/features.js`                 |
+| Command                          | What it does                                                             |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `npm run dev`                    | Start with automatic restart on changes                                  |
+| `npm run check`                  | Lint, all tests with coverage gates, docs in sync: what CI requires      |
+| `npm test`                       | Unit, integration and contract tests with coverage                       |
+| `npm run test:e2e`               | Browser tests (run `npx playwright install chromium` once)               |
+| `npm run test:live`              | Smoke tests against the real data source                                 |
+| `npm run lint`, `npm run format` | ESLint and Prettier                                                      |
+| `npm run docs`                   | Regenerate FEATURE_MAP.md from `web/js/features.js`                      |
+| `npm run ingest -- <command>`    | Load GH Archive into your own cluster ([docs/ingest.md](docs/ingest.md)) |
 
 Contributions follow the branch and release model in [docs/release-process.md](docs/release-process.md); start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -67,9 +68,10 @@ server/            HTTP server, ClickHouse client, query catalog, SQL guard, ass
 web/               Single-page app (no build step)
 contracts/         OpenAPI 3.1 contract for /api
 clickhouse/        Schema and rollups for a self-hosted cluster
+ingest/            GH Archive loader for a self-hosted cluster
 tests/             unit, integration, contract, e2e (Playwright), live
 docs/              Requirements, roadmap, architecture, testing, release process, ADRs
-scripts/           Feature map generator
+scripts/           Feature map generator, loader command line
 ```
 
 ## Documentation
@@ -77,6 +79,8 @@ scripts/           Feature map generator
 - [Requirements](docs/requirements.md): personas, problems found in the data, functional and non-functional requirements
 - [Roadmap](docs/roadmap.md) and [feature map](FEATURE_MAP.md): versions, phases and every planned feature
 - [Architecture](docs/architecture.md) and [decision records](docs/adr/README.md)
+- [Data notes](docs/data-notes.md): what the source data can and cannot tell you
+- [Loading GH Archive](docs/ingest.md) into your own cluster
 - [Testing](docs/testing.md)
 - [Branching, versioning and releases](docs/release-process.md)
 - [Agentic development](docs/agentic-development.md)

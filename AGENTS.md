@@ -15,6 +15,7 @@ npm run check          lint + all tests with coverage gates + docs check. Must p
 npm run test:e2e       browser tests (needs `npx playwright install chromium` once)
 npm run format         fix formatting
 npm run docs           regenerate FEATURE_MAP.md after editing web/js/features.js
+npm run ingest         GH Archive loader for an owned cluster (docs/ingest.md)
 ```
 
 ## Rules

@@ -41,6 +41,8 @@ OSphere is one Node.js process that serves a static single-page app and a JSON A
 | `web/js/app.js`                       | Hash router and views.                                                                                                                                                                          |
 | `web/js/ui.js`, `web/js/chartplan.js` | Pure helpers, unit-tested in Node.                                                                                                                                                              |
 | `web/js/features.js`                  | Feature map and release plan; source for the Roadmap page and FEATURE_MAP.md.                                                                                                                   |
+| `ingest/`                             | GH Archive loader for an owned cluster: hour addressing, event transform, ClickHouse writer, exactly-once loading with a load log ([ingest.md](ingest.md)).                                     |
+| `scripts/ingest.js`                   | Command line for the loader: `load`, `latest`, `gaps`.                                                                                                                                          |
 | `clickhouse/schema.sql`               | Schema for a self-hosted cluster: table, projection, daily rollups, read-only role (version 0.2).                                                                                               |
 | `contracts/openapi.json`              | The published API contract.                                                                                                                                                                     |
 
@@ -89,6 +91,8 @@ Every "last N days" is relative to the configured data end (`OSPHERE_DATA_END`, 
 | `OSPHERE_TRUST_PROXY`                    | `off`                         | Use `X-Forwarded-For` for rate limiting behind a proxy |
 | `OSPHERE_CACHE_TTL_MS`                   | `600000`                      | Response cache lifetime                                |
 | `OSPHERE_LOG_REQUESTS`                   | `on`                          | JSON request log lines on stdout                       |
+
+The loader has its own settings (`OSPHERE_INGEST_*`, `GHARCHIVE_URL`), listed in [ingest.md](ingest.md#set-up-a-cluster).
 
 ## Decisions
 

@@ -55,6 +55,20 @@ SETTINGS index_granularity = 8192;
 ALTER TABLE osphere.github_events
     ADD PROJECTION IF NOT EXISTS by_actor (SELECT * ORDER BY actor_login, created_at);
 
+-- Load history, one row per state change of an archive hour (written by ingest/loader.js).
+-- The latest status per hour is argMax(status, at): "started" means a load was interrupted and will be redone.
+CREATE TABLE IF NOT EXISTS osphere.ingest_log
+(
+    hour     DateTime,
+    status   Enum8('started' = 1, 'done' = 2),
+    rows     UInt64,
+    skipped  UInt64,
+    at       DateTime64(3),
+    source   String
+)
+ENGINE = MergeTree
+ORDER BY (hour, at);
+
 -- 2. Daily per-repo rollup (powers trending, star history and compare in milliseconds)
 CREATE TABLE IF NOT EXISTS osphere.repo_daily
 (
@@ -111,7 +125,12 @@ SELECT
 FROM osphere.github_events
 GROUP BY day, actor_login, repo_name;
 
--- 4. Read-only role for the OSphere API and the AI SQL playground
+-- 4. Loader role: appends events and its own log, and removes the rows of an interrupted hour.
+CREATE ROLE IF NOT EXISTS osphere_loader;
+GRANT SELECT, INSERT, ALTER DELETE ON osphere.github_events TO osphere_loader;
+GRANT SELECT, INSERT ON osphere.ingest_log TO osphere_loader;
+
+-- 5. Read-only role for the OSphere API and the AI SQL playground
 CREATE ROLE IF NOT EXISTS osphere_reader;
 GRANT SELECT ON osphere.* TO osphere_reader;
 CREATE SETTINGS PROFILE IF NOT EXISTS osphere_reader_profile
