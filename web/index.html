@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OSphere</title>
+    <meta
+      name="description"
+      content="Open-source analytics for GitHub: trends, repository health, developer activity and SQL over 11 billion public events."
+    />
+    <meta name="theme-color" content="#141b24" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/plex-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-explore" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M15.5 8.5l-2 5-5 2 2-5z" />
+      </symbol>
+      <symbol id="i-ask" viewBox="0 0 24 24">
+        <path d="M4 5h16v11H9l-5 4z" />
+        <path d="M9 9.5h6M9 12.5h4" />
+      </symbol>
+      <symbol id="i-compare" viewBox="0 0 24 24"><path d="M5 20V9M10 20V4M15 20v-8M20 20V7" /></symbol>
+      <symbol id="i-sql" viewBox="0 0 24 24"><path d="M4 17l5-5-5-5M12 18h8" /></symbol>
+      <symbol id="i-roadmap" viewBox="0 0 24 24">
+        <path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3z" />
+        <path d="M9 3.5v14M15 6.5v14" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="M20 20l-4.2-4.2" />
+      </symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></symbol>
+    </svg>
+
+    <a class="sr-only" href="#view">Skip to content</a>
+
+    <aside class="rail">
+      <a class="wordmark" href="#/"><img src="/favicon.svg" alt="" width="24" height="24" />OSphere</a>
+      <nav class="nav" aria-label="Main">
+        <a href="#/" data-nav="explore"
+          ><svg class="icon"><use href="#i-explore" /></svg><span>Explore</span></a
+        >
+        <a href="#/ask" data-nav="ask"
+          ><svg class="icon"><use href="#i-ask" /></svg><span>Ask</span></a
+        >
+        <a href="#/compare" data-nav="compare"
+          ><svg class="icon"><use href="#i-compare" /></svg><span>Compare</span></a
+        >
+        <a href="#/sql" data-nav="sql"
+          ><svg class="icon"><use href="#i-sql" /></svg><span>SQL</span></a
+        >
+        <a href="#/roadmap" data-nav="roadmap"
+          ><svg class="icon"><use href="#i-roadmap" /></svg><span>Roadmap</span></a
+        >
+      </nav>
+      <div class="rail-foot" aria-live="polite">
+        <div class="status" id="status-ch"><i></i><span>Connecting to ClickHouse</span></div>
+        <div class="status" id="status-ai"><i></i><span>Assistant</span></div>
+        <div id="status-data">Checking data range</div>
+        <div class="status-version" id="status-version"></div>
+      </div>
+    </aside>
+
+    <header class="topbar">
+      <button class="search-trigger" id="open-palette" type="button">
+        <svg class="icon"><use href="#i-search" /></svg>
+        <span>Search repositories and developers</span>
+        <kbd id="palette-key">Ctrl K</kbd>
+      </button>
+    </header>
+
+    <main id="view" tabindex="-1"></main>
+
+    <div class="palette" id="palette" hidden>
+      <div class="palette-box" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          id="palette-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          role="combobox"
+          aria-controls="palette-list"
+          aria-expanded="true"
+          placeholder="Repository, developer, page or question"
+        />
+        <ul id="palette-list" role="listbox"></ul>
+        <div class="palette-foot">
+          <span><kbd>Up</kbd> <kbd>Down</kbd> to move</span><span><kbd>Enter</kbd> to open</span
+          ><span><kbd>Esc</kbd> to close</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <script src="/vendor/echarts.min.js"></script>
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>

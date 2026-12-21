@@ -1,0 +1,206 @@
+// ECharts wrappers in the OSphere style. echarts is loaded globally from /vendor/echarts.min.js.
+/* global echarts */
+import { planChart } from "./chartplan.js";
+
+// Amber is reserved for stars; other series use the cooler hues.
+export const SERIES = ["#6ca6e8", "#4cc2b0", "#a595e6", "#e0707c", "#d6a35c", "#8fa3b8"];
+export const STAR = "#f2b33d";
+
+const AXIS_TEXT = "#75818f";
+const GRID = "#2a3542";
+const instances = new Set();
+
+const base = {
+  backgroundColor: "transparent",
+  color: SERIES,
+  animationDuration: 400,
+  textStyle: { fontFamily: "Plex Sans, system-ui, sans-serif", color: "#a5b1c0" },
+  grid: { left: 4, right: 12, top: 34, bottom: 4, containLabel: true },
+  tooltip: {
+    trigger: "axis",
+    backgroundColor: "#1f2834",
+    borderColor: "#394656",
+    textStyle: { color: "#e7ecf2", fontSize: 12.5 },
+    axisPointer: { lineStyle: { color: "#394656" }, shadowStyle: { color: "rgba(108,166,232,0.06)" } },
+  },
+  legend: { top: 0, left: 0, textStyle: { color: "#a5b1c0" }, icon: "rect", itemWidth: 10, itemHeight: 3, itemGap: 16 },
+};
+
+const axis = (type, extra = {}) => ({
+  type,
+  axisLine: { lineStyle: { color: GRID } },
+  axisTick: { show: false },
+  axisLabel: { color: AXIS_TEXT, hideOverlap: true },
+  splitLine: { show: type === "value", lineStyle: { color: GRID } },
+  ...extra,
+});
+
+export const shortNumber = (v) =>
+  v >= 1e6 ? +(v / 1e6).toFixed(1) + "M" : v >= 1e3 ? +(v / 1e3).toFixed(v >= 1e4 ? 0 : 1) + "K" : v;
+
+function mount(el, option) {
+  if (!el) return null;
+  el.innerHTML = "";
+  const chart = echarts.init(el, null, { renderer: "canvas" });
+  chart.setOption({ ...base, ...option });
+  instances.add(chart);
+  return chart;
+}
+
+/** Disposes every chart; call before replacing a view. */
+export function disposeAll() {
+  for (const c of instances) c.dispose();
+  instances.clear();
+}
+globalThis.addEventListener?.("resize", () => instances.forEach((c) => c.resize()));
+
+export function lineChart(el, { x, series, area = false, stack = false, colors }) {
+  return mount(el, {
+    color: colors || SERIES,
+    legend: { ...base.legend, show: series.length > 1 },
+    xAxis: axis("category", { data: x, boundaryGap: false }),
+    yAxis: axis("value", { axisLabel: { color: AXIS_TEXT, formatter: shortNumber } }),
+    series: series.map((s) => ({
+      type: "line",
+      name: s.name,
+      data: s.data,
+      showSymbol: false,
+      stack: stack ? "total" : undefined,
+      lineStyle: { width: 1.8 },
+      areaStyle: area || stack ? { opacity: stack ? 0.55 : 0.12 } : undefined,
+      emphasis: { focus: "series" },
+    })),
+  });
+}
+
+export function barChart(el, { x, series, horizontal = false, colors }) {
+  const cat = axis("category", {
+    data: x,
+    axisLabel: {
+      color: AXIS_TEXT,
+      hideOverlap: !horizontal,
+      interval: horizontal ? 0 : "auto",
+      width: horizontal ? 180 : undefined,
+      overflow: "truncate",
+    },
+  });
+  const val = axis("value", { axisLabel: { color: AXIS_TEXT, formatter: shortNumber } });
+  return mount(el, {
+    color: colors || SERIES,
+    legend: { ...base.legend, show: series.length > 1 },
+    tooltip: { ...base.tooltip, axisPointer: { type: "shadow" } },
+    xAxis: horizontal ? val : cat,
+    yAxis: horizontal ? { ...cat, inverse: true } : val,
+    series: series.map((s) => ({
+      type: "bar",
+      name: s.name,
+      data: s.data,
+      barMaxWidth: 22,
+      itemStyle: { borderRadius: horizontal ? [0, 2, 2, 0] : [2, 2, 0, 0] },
+    })),
+  });
+}
+
+/** Monthly new stars as bars, cumulative stars as a line on a second axis. */
+export function starHistory(el, points) {
+  return mount(el, {
+    legend: base.legend,
+    xAxis: axis("category", { data: points.map((p) => p.month.slice(0, 7)) }),
+    yAxis: [
+      axis("value", { axisLabel: { color: AXIS_TEXT, formatter: shortNumber } }),
+      axis("value", { splitLine: { show: false }, axisLabel: { color: AXIS_TEXT, formatter: shortNumber } }),
+    ],
+    series: [
+      {
+        type: "bar",
+        name: "New stars per month",
+        data: points.map((p) => p.stars),
+        itemStyle: { color: "#394656" },
+        barMaxWidth: 10,
+      },
+      {
+        type: "line",
+        name: "Total stars",
+        yAxisIndex: 1,
+        data: points.map((p) => p.total),
+        showSymbol: false,
+        lineStyle: { width: 2, color: STAR },
+        itemStyle: { color: STAR },
+      },
+    ],
+  });
+}
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export function heatmap(el, cells) {
+  const max = Math.max(1, ...cells.map((c) => c[2]));
+  return mount(el, {
+    grid: { left: 4, right: 4, top: 4, bottom: 44, containLabel: true },
+    tooltip: {
+      ...base.tooltip,
+      trigger: "item",
+      formatter: (p) =>
+        `${DAYS[p.value[1]]} ${String(p.value[0]).padStart(2, "0")}:00 UTC<br><b>${p.value[2].toLocaleString("en-US")}</b> contributions`,
+    },
+    xAxis: axis("category", { data: Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0")) }),
+    yAxis: axis("category", { data: DAYS, inverse: true }),
+    visualMap: {
+      min: 0,
+      max,
+      orient: "horizontal",
+      left: "center",
+      bottom: 0,
+      itemHeight: 160,
+      itemWidth: 8,
+      textStyle: { color: AXIS_TEXT },
+      inRange: { color: ["#1f2834", "#2f4a6b", "#4f86c4", "#9ec3f0"] },
+    },
+    series: [{ type: "heatmap", data: cells, itemStyle: { borderColor: "#19212b", borderWidth: 2 } }],
+  });
+}
+
+export function donut(el, items) {
+  return mount(el, {
+    tooltip: {
+      ...base.tooltip,
+      trigger: "item",
+      formatter: (p) => `${p.name}<br><b>${p.value.toLocaleString("en-US")}</b> (${p.percent}%)`,
+    },
+    legend: {
+      ...base.legend,
+      type: "scroll",
+      orient: "vertical",
+      left: "58%",
+      top: "middle",
+      icon: "rect",
+      itemHeight: 8,
+      itemWidth: 8,
+    },
+    series: [
+      {
+        type: "pie",
+        radius: ["55%", "80%"],
+        center: ["28%", "50%"],
+        label: { show: false },
+        itemStyle: { borderColor: "#19212b", borderWidth: 2 },
+        data: items,
+      },
+    ],
+  });
+}
+
+/** Draws an arbitrary result set. Returns the plan so callers can drop the chart area when it is a table. */
+export function autoChart(el, rows, meta, hint = {}) {
+  const plan = planChart(rows, meta, hint);
+  if (plan.kind !== "line" && plan.kind !== "bar") return plan;
+  const data = rows.slice(0, plan.kind === "bar" ? 25 : 1000);
+  const x = data.map((r) => String(r[plan.x]));
+  const series = plan.ys.map((y) => ({ name: y, data: data.map((r) => Number(r[y])) }));
+  if (plan.kind === "line") lineChart(el, { x, series, area: plan.ys.length === 1 });
+  else {
+    const horizontal = x.length > 6;
+    if (horizontal) el.style.height = `${Math.max(300, x.length * 24 + 40)}px`; // one readable row per bar
+    barChart(el, { x, series, horizontal });
+  }
+  return plan;
+}

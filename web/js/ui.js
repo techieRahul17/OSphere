@@ -1,0 +1,155 @@
+// Shared UI helpers. Every value that reaches innerHTML goes through esc().
+// This module has no top-level DOM access, so it can be imported and tested in Node.
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ESCAPES[c]);
+
+export const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+
+export function compact(n) {
+  n = Number(n || 0);
+  const abs = Math.abs(n);
+  const trim = (x) => x.toFixed(1).replace(/\.0$/, "");
+  if (abs >= 1e9) return trim(n / 1e9) + "B";
+  if (abs >= 1e6) return trim(n / 1e6) + "M";
+  if (abs >= 1e4) return trim(n / 1e3) + "K";
+  return fmt(n);
+}
+
+export function bytes(n) {
+  n = Number(n || 0);
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) {
+    n /= 1024;
+    i++;
+  }
+  return `${n.toFixed(n >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
+}
+
+export const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : null);
+
+/** "2026-02-28 19:03:18" (UTC) -> "28 Feb 2026" */
+export function date(s) {
+  if (!s) return "";
+  const d = new Date(String(s).replace(" ", "T") + "Z");
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+/** The last day included in a window that ends (exclusively) at `end`. */
+export function lastIncludedDay(end) {
+  const t = Date.parse(String(end).replace(" ", "T") + "Z");
+  return Number.isNaN(t) ? "" : date(new Date(t - 1000).toISOString().slice(0, 19).replace("T", " "));
+}
+
+export const ownerOf = (repo) => String(repo).split("/")[0];
+
+export function repoHref(repo) {
+  const [o, n] = String(repo).split("/");
+  return `#/repo/${encodeURIComponent(o)}/${encodeURIComponent(n ?? "")}`;
+}
+export const devHref = (login) => `#/dev/${encodeURIComponent(login)}`;
+
+/** GitHub avatar. A broken image is swapped for an initial by the listener in installAvatarFallback(). */
+export function avatar(login, cls = "") {
+  const initial = /^[A-Za-z0-9]/.test(String(login)) ? String(login)[0].toUpperCase() : "?";
+  return `<img class="avatar ${esc(cls)}" loading="lazy" alt="" data-initial="${initial}" src="https://github.com/${encodeURIComponent(login)}.png?size=64" />`;
+}
+
+export function installAvatarFallback(root = document) {
+  root.addEventListener(
+    "error",
+    (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !img.classList.contains("avatar")) return;
+      const span = document.createElement("span");
+      span.className = img.className;
+      span.textContent = img.dataset.initial || "?";
+      img.replaceWith(span);
+    },
+    true
+  );
+}
+
+export function repoName(repo) {
+  const [o, n] = String(repo).split("/");
+  return `<span class="who">${avatar(o)}<span class="name"><span class="owner">${esc(o)}/</span>${esc(n)}</span></span>`;
+}
+
+/** Inline SVG sparkline. */
+export function sparkline(values, w = 88, h = 26) {
+  if (!values?.length) return "";
+  const max = Math.max(...values, 1);
+  const step = values.length > 1 ? w / (values.length - 1) : w;
+  const d = values
+    .map((v, i) => `${i ? "L" : "M"}${(i * step).toFixed(1)},${(h - 2 - (v / max) * (h - 4)).toFixed(1)}`)
+    .join("");
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="#f2b33d" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+
+/** One cell of a readout band. */
+export function figure(label, value, { delta = "", star = false } = {}) {
+  return `<div class="figure${star ? " star" : ""}"><span class="value" data-count="${Number(value) || 0}">${fmt(value)}</span><span class="label">${esc(label)}</span>${delta ? `<span class="delta">${delta}</span>` : ""}</div>`;
+}
+
+/** Counts figures up from zero once, on first load of a page. */
+export function countUp(root) {
+  if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const els = $$("[data-count]", root);
+  const t0 = performance.now();
+  const tick = (t) => {
+    const k = Math.min(1, (t - t0) / 700);
+    const ease = 1 - Math.pow(1 - k, 3);
+    for (const el of els) el.textContent = fmt(Math.round(Number(el.dataset.count) * ease));
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+export const loading = (h = 300) =>
+  `<div class="loading" style="height:${Number(h)}px" role="status" aria-label="Loading"></div>`;
+export const errorBlock = (msg) => `<div class="error" role="alert">${esc(msg)}</div>`;
+
+/** Minimal Markdown: paragraphs, **bold**, `code` and "- " lists. Input is escaped first, so it is safe for innerHTML. */
+export function miniMarkdown(md) {
+  return esc(md)
+    .split(/\n{2,}/)
+    .map((block) => {
+      const inline = (s) => s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
+      const lines = block.split("\n");
+      if (lines.every((l) => /^\s*[-*] /.test(l)))
+        return `<ul>${lines.map((l) => `<li>${inline(l.replace(/^\s*[-*] /, ""))}</li>`).join("")}</ul>`;
+      return `<p>${inline(lines.join("<br>"))}</p>`;
+    })
+    .join("");
+}
+
+const SQL_KEYWORDS =
+  /\b(SELECT|FROM|WHERE|AND|OR|NOT|GROUP BY|ORDER BY|LIMIT|AS|IN|WITH|HAVING|DESC|ASC|INTERVAL|DAY|MONTH|YEAR|HOUR|WEEK|ON|JOIN|LEFT|INNER|UNION ALL|CASE|WHEN|THEN|ELSE|END|LIKE|ILIKE|BETWEEN|DISTINCT|OVER|PARTITION BY)\b/g;
+
+/** Syntax colouring for display. Tokenizes so string contents are never re-highlighted. Output is escaped. */
+export function highlightSql(sql) {
+  const parts = String(sql).split(/('(?:[^'\\]|\\.)*'?)/);
+  return parts
+    .map((part, i) => {
+      if (i % 2 === 1) return `<span class="tok-str">${esc(part)}</span>`;
+      return esc(part)
+        .replace(SQL_KEYWORDS, '<span class="tok-kw">$1</span>')
+        .replace(/(^|[^\w#&])(\d+(?:\.\d+)?)\b/g, '$1<span class="tok-num">$2</span>');
+    })
+    .join("");
+}
+
+let toastTimer;
+export function toast(message) {
+  const el = $("#toast");
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.hidden = true), 2600);
+}
