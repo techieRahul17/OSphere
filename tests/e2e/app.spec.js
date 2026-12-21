@@ -185,3 +185,31 @@ test("every page has one main heading and keyboard-reachable navigation", async 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
 });
+
+test("a failed panel offers Try again, which reloads it", async ({ page }) => {
+  let failures = 1;
+  await page.route("**/api/trending*", (route) =>
+    failures-- > 0
+      ? route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: '{"error":"ClickHouse is not reachable."}',
+        })
+      : route.continue()
+  );
+  await page.goto("/");
+  const alert = page.locator("#trending").getByRole("alert");
+  await expect(alert).toContainText("ClickHouse is not reachable.");
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator("#trending tbody tr")).toHaveCount(2);
+});
+
+test("charts have a text alternative for screen readers", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const chart = page.locator("#stars .chart");
+  await expect(chart).toHaveAttribute("role", "img");
+  await expect(chart).toHaveAttribute(
+    "aria-label",
+    /^Star history from \d{4}-\d{2} to \d{4}-\d{2}: [\d,]+ stars in total/
+  );
+});

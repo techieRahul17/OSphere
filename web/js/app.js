@@ -56,7 +56,7 @@ function fill(sel, promise, render, token) {
   promise.then(current(token, render)).catch(
     current(token, (e) => {
       const el = $(sel);
-      if (el) el.innerHTML = errorBlock(e.message);
+      if (el) el.innerHTML = errorBlock(e.message, { retry: true });
     })
   );
 }
@@ -255,7 +255,7 @@ async function repository(owner, name) {
   try {
     o = await api(base + "/overview");
   } catch (e) {
-    if (t === renderToken) $("#repo-figures").outerHTML = errorBlock(e.message);
+    if (t === renderToken) $("#repo-figures").outerHTML = errorBlock(e.message, { retry: true });
     return;
   }
   if (t !== renderToken) return;
@@ -378,7 +378,7 @@ async function developer(login) {
   try {
     d = await api(`/developer/${encodeURIComponent(login)}`);
   } catch (e) {
-    if (t === renderToken) $("#dev-figures").outerHTML = errorBlock(e.message);
+    if (t === renderToken) $("#dev-figures").outerHTML = errorBlock(e.message, { retry: true });
     return;
   }
   if (t !== renderToken) return;
@@ -946,6 +946,10 @@ async function loadHealth() {
 }
 
 installAvatarFallback();
+// "Try again" on any failed panel reloads the current page.
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.("[data-retry]")) route();
+});
 addEventListener("hashchange", route);
 loadHealth();
 route();

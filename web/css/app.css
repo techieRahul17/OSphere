@@ -689,11 +689,18 @@ span.avatar {
   font-size: 13px;
 }
 .error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   padding: 12px 14px;
   border-left: 2px solid var(--rose);
   background: rgba(224, 112, 124, 0.08);
   color: #f3c4ca;
   white-space: pre-wrap;
+}
+.error .btn {
+  flex: none;
 }
 .summary p {
   margin: 0 0 10px;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { planChart, isNumericType, isTemporalType } from "../../web/js/chartplan.js";
+import { planChart, isNumericType, isTemporalType, describeChart } from "../../web/js/chartplan.js";
 
 const meta = (...pairs) => pairs.map(([name, type]) => ({ name, type }));
 
@@ -51,4 +51,54 @@ test("a valid hint is followed, an invalid one is ignored", () => {
     ys: ["stars", "forks"],
   });
   assert.equal(planChart(rows, m, { type: "table" }).kind, "table");
+});
+
+test("describeChart summarises each chart kind in one sentence", () => {
+  assert.equal(
+    describeChart("line", { x: ["2025-01", "2025-02"], series: [{ name: "Stars", data: [10, 4] }] }),
+    "Line chart from 2025-01 to 2025-02. Stars ends at 4 (peak 10)."
+  );
+  assert.equal(
+    describeChart("bar", { x: ["a/b", "c/d"], series: [{ name: "stars", data: [3, 1200] }] }),
+    "Bar chart of stars for 2 items. Highest: c/d with 1,200."
+  );
+  assert.match(
+    describeChart("bar", {
+      x: ["x", "y"],
+      series: [
+        { name: "opened", data: [1, 2] },
+        { name: "closed", data: [2, 1] },
+      ],
+    }),
+    /^Bar chart of opened, closed for 2 categories/
+  );
+  assert.equal(
+    describeChart("stars", [
+      { month: "2024-01-01", stars: 5, total: 5 },
+      { month: "2024-02-01", stars: 9, total: 14 },
+    ]),
+    "Star history from 2024-01 to 2024-02: 14 stars in total; the busiest month was 2024-02 with 9 new stars."
+  );
+  assert.equal(
+    describeChart("heatmap", [
+      [9, 0, 3],
+      [14, 2, 40],
+    ]),
+    "Heatmap of activity by weekday and hour in UTC. The busiest slot is Wednesday at 14:00 with 40 contributions."
+  );
+  assert.equal(
+    describeChart("donut", [
+      { name: "Push", value: 3 },
+      { name: "Issues", value: 1 },
+    ]),
+    "Breakdown: Push 75%, Issues 25%."
+  );
+});
+
+test("describeChart handles empty data without throwing", () => {
+  assert.equal(describeChart("line", { x: [], series: [] }), "Chart: no data.");
+  assert.equal(describeChart("stars", []), "Star history: no stars yet.");
+  assert.equal(describeChart("heatmap", []), "Activity heatmap: no activity.");
+  assert.equal(describeChart("donut", []), "Breakdown: no data.");
+  assert.equal(describeChart("bar", undefined), "Chart: no data.");
 });

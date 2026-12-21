@@ -113,7 +113,13 @@ export function countUp(root) {
 
 export const loading = (h = 300) =>
   `<div class="loading" style="height:${Number(h)}px" role="status" aria-label="Loading"></div>`;
-export const errorBlock = (msg) => `<div class="error" role="alert">${esc(msg)}</div>`;
+/**
+ * An error message. With `retry`, adds a "Try again" button; app.js reloads the current page when it is pressed.
+ */
+export const errorBlock = (msg, { retry = false } = {}) =>
+  `<div class="error" role="alert"><span>${esc(msg)}</span>${
+    retry ? '<button type="button" class="btn small" data-retry>Try again</button>' : ""
+  }</div>`;
 
 /** Minimal Markdown: paragraphs, **bold**, `code` and "- " lists. Input is escaped first, so it is safe for innerHTML. */
 export function miniMarkdown(md) {

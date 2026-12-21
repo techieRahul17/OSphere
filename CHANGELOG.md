@@ -4,6 +4,11 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Panels that fail to load show a Try again button.
+- Every chart has a one-sentence text alternative for screen readers, such as the total stars and the busiest month.
+
 ### Changed
 
 - Pages load about 3.4 times less data: scripts, styles and large API responses are compressed with Brotli or gzip, and static files are revalidated with ETags instead of downloaded again.

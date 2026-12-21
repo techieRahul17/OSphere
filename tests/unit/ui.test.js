@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   esc,
+  errorBlock,
   fmt,
   compact,
   bytes,
@@ -105,4 +106,15 @@ test("highlightSql colours keywords, strings and numbers without breaking escapi
 test("highlightSql leaves HTML entities intact", () => {
   assert.ok(highlightSql("SELECT 'a&b'").includes("&amp;"));
   assert.ok(!highlightSql("SELECT '&#39;'").includes('tok-num">39'));
+});
+
+test("errorBlock escapes the message and adds a retry button only when asked", () => {
+  const plain = errorBlock("<b>down</b>");
+  assert.match(plain, /role="alert"/);
+  assert.match(plain, /&lt;b&gt;down&lt;\/b&gt;/);
+  assert.doesNotMatch(plain, /data-retry/);
+  assert.match(
+    errorBlock("down", { retry: true }),
+    /<button type="button" class="btn small" data-retry>Try again<\/button>/
+  );
 });
