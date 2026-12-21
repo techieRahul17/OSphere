@@ -1,0 +1,5 @@
+OSphere
+Copyright 2026 Rahul V S
+
+This product includes data from GH Archive (https://www.gharchive.org), served by ClickHouse.
+It bundles at runtime Apache ECharts (Apache License 2.0) and IBM Plex fonts (SIL Open Font License 1.1).

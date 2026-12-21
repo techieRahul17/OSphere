@@ -1,0 +1,46 @@
+{
+  "name": "osphere",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source analytics for GitHub activity, built on ClickHouse.",
+  "author": "Rahul V S",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/techieRahul17/osphere.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=server/** --test-coverage-include=web/js/** --test-coverage-exclude=web/js/app.js --test-coverage-exclude=web/js/charts.js --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=70 \"tests/unit/**/*.test.js\" \"tests/integration/**/*.test.js\" \"tests/contract/**/*.test.js\"",
+    "test:unit": "node --test \"tests/unit/**/*.test.js\"",
+    "test:integration": "node --test \"tests/integration/**/*.test.js\"",
+    "test:contract": "node --test \"tests/contract/**/*.test.js\"",
+    "test:e2e": "playwright test",
+    "test:live": "node --test \"tests/live/**/*.test.js\"",
+    "docs": "node scripts/build-feature-map.js",
+    "docs:check": "node scripts/build-feature-map.js --check",
+    "check": "npm run lint && npm test && npm run docs:check"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
+    "echarts": "^6.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "ajv": "^8.20.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
+  }
+}
