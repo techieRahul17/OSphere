@@ -9,7 +9,7 @@ Version 0.3 promises a health score that people can check. Any weighting is a ju
 
 ## Decision
 
-- Average five parts with equal weight. The project owner chose equal weights on 23 December 2026.
+- Average five parts with equal weight. The project owner chose equal weights and approved the complete formula on 23 December 2026.
 - Place each part between the 10th and 90th percentile of a measured reference group, rounded and fixed in code.
 - Leave out parts without enough data. Give no score below 20 merged pull requests or 3 parts.
 - Show every input, and the query, next to the score.

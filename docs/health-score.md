@@ -4,6 +4,8 @@ The health score is a number from 0 to 100 on every repository page. It answers 
 
 It does not measure code quality, security, documentation or usefulness. A finished library that needs little work can score low.
 
+The project owner reviewed and approved this formula on 23 December 2026. A change to the parts, weights, scales or minimum samples needs a new review.
+
 ## Formula
 
 The score is the plain average of five parts, rounded. Every part has the same weight. A part without enough data is left out and shown as "Not counted"; it never counts as 0.
