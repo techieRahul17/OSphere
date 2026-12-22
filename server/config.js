@@ -45,6 +45,13 @@ export const config = Object.freeze({
     effort: env.OSPHERE_AI_EFFORT || "medium",
   }),
 
+  // Repository facts and current totals (server/github.js). Works without a token at 60 requests an hour.
+  github: Object.freeze({
+    enabled: flag(env.OSPHERE_GITHUB, true),
+    url: (env.OSPHERE_GITHUB_URL || "https://api.github.com").replace(/\/+$/, ""),
+    token: env.OSPHERE_GITHUB_TOKEN || "",
+  }),
+
   rateLimit: Object.freeze({
     askPerMinute: int(env.OSPHERE_RATE_ASK, 20),
     sqlPerMinute: int(env.OSPHERE_RATE_SQL, 60),

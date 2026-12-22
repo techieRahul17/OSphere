@@ -269,6 +269,29 @@
         }
       }
     },
+    "/api/repo/{owner}/{name}/metadata": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "repoMetadata",
+        "summary": "Description, language, license and current totals from GitHub, cached for a day. Always 200 for a valid name; `status` says whether GitHub answered.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/RepoMetadata"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/repo/{owner}/{name}/brief": {
       "post": {
         "tags": ["Repository"],
@@ -662,6 +685,16 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Coverage"
+            }
+          }
+        }
+      },
+      "RepoMetadata": {
+        "description": "Repository metadata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RepoMetadata"
             }
           }
         }
@@ -1538,6 +1571,84 @@
             "items": {
               "$ref": "#/components/schemas/SourceNote"
             }
+          }
+        }
+      },
+      "RepoMetadata": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "status", "as_of", "metadata"],
+        "properties": {
+          "repo": {
+            "$ref": "#/components/schemas/RepoName"
+          },
+          "status": {
+            "enum": ["ok", "not_found", "unavailable", "off"]
+          },
+          "as_of": {
+            "type": ["string", "null"],
+            "description": "When GitHub was asked (ISO 8601)."
+          },
+          "metadata": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "full_name",
+                  "description",
+                  "language",
+                  "topics",
+                  "license",
+                  "owner_type",
+                  "archived",
+                  "stars",
+                  "forks",
+                  "open_issues_and_prs"
+                ],
+                "properties": {
+                  "full_name": {
+                    "type": "string",
+                    "description": "The current name; differs from repo after a rename or transfer."
+                  },
+                  "description": {
+                    "type": ["string", "null"]
+                  },
+                  "language": {
+                    "type": ["string", "null"]
+                  },
+                  "topics": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "license": {
+                    "type": ["string", "null"],
+                    "description": "SPDX identifier"
+                  },
+                  "owner_type": {
+                    "enum": ["organization", "person"]
+                  },
+                  "archived": {
+                    "type": "boolean"
+                  },
+                  "stars": {
+                    "$ref": "#/components/schemas/Count"
+                  },
+                  "forks": {
+                    "$ref": "#/components/schemas/Count"
+                  },
+                  "open_issues_and_prs": {
+                    "$ref": "#/components/schemas/Count"
+                  }
+                }
+              }
+            ]
           }
         }
       }

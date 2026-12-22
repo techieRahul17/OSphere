@@ -85,6 +85,7 @@ const CASES = [
   ["GET", "/api/repo/{owner}/{name}/flow", `/api/repo/${KNOWN_REPO}/flow`, null, 200],
   ["GET", "/api/repo/{owner}/{name}/heatmap", `/api/repo/${KNOWN_REPO}/heatmap`, null, 200],
   ["GET", "/api/repo/{owner}/{name}/contributors", `/api/repo/${KNOWN_REPO}/contributors`, null, 200],
+  ["GET", "/api/repo/{owner}/{name}/metadata", `/api/repo/${KNOWN_REPO}/metadata`, null, 200],
   ["POST", "/api/repo/{owner}/{name}/brief", `/api/repo/${KNOWN_REPO}/brief`, {}, 200],
   ["POST", "/api/repo/{owner}/{name}/brief", "/api/repo/nobody/nothing/brief", {}, 404],
   ["GET", "/api/compare", "/api/compare?repos=facebook/react,vuejs/core,sveltejs/svelte", null, 200],
@@ -98,6 +99,23 @@ const CASES = [
   ["POST", "/api/ask", "/api/ask", { question: "Most forked repositories in the last 7 days" }, 200],
   ["POST", "/api/ask", "/api/ask", { question: "?" }, 400],
 ];
+
+test("repository metadata with data matches the contract", async () => {
+  const { shapeMetadata } = await import("../../server/github.js");
+  const metadata = shapeMetadata({
+    full_name: "react/react",
+    owner: { type: "User" },
+    topics: Array.from({ length: 20 }, (_, i) => `topic-${i}`),
+    license: { spdx_id: "NOASSERTION" },
+    stargazers_count: 1,
+    forks_count: 2,
+    open_issues_count: 3,
+  });
+  const validate = validatorFor("/api/repo/{owner}/{name}/metadata", "GET", 200);
+  const body = { repo: "facebook/react", status: "ok", as_of: new Date().toISOString(), metadata };
+  assert.ok(validate(body), JSON.stringify(validate.errors));
+  assert.equal(metadata.license, null);
+});
 
 describe("responses match the contract", () => {
   for (const [method, path, url, body, status] of CASES) {

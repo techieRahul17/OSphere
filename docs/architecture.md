@@ -85,6 +85,7 @@ Every "last N days" is relative to the configured data end (`OSPHERE_DATA_END`, 
 | `CLICKHOUSE_TIMEOUT_MS`                  | `30000`                       | Per-query timeout                                                                            |
 | `OSPHERE_DATA_END`                       | `2026-03-01 00:00:00`         | End of every analytics window, or `auto`                                                     |
 | `OSPHERE_ROLLUPS`                        | `off`                         | Read trending, compare, star history and flow from the daily rollups. Needs the owned schema |
+| `OSPHERE_GITHUB`, `OSPHERE_GITHUB_TOKEN` | `on`, empty                   | Repository facts and current totals from the GitHub API; 60 requests an hour without a token |
 | `OSPHERE_AI`                             | `on`                          | Set `off` to always use the built-in rules                                                   |
 | `OSPHERE_AI_MODEL`, `OSPHERE_AI_EFFORT`  | `claude-opus-5-5`, `medium`   | Model settings                                                                               |
 | `ANTHROPIC_API_KEY`                      | unset                         | Model credentials (or an `ant auth login` profile)                                           |

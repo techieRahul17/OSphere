@@ -15,6 +15,7 @@ import {
   avatar,
   installAvatarFallback,
   repoName,
+  repoFacts,
   sparkline,
   figure,
   countUp,
@@ -309,6 +310,7 @@ async function repository(owner, name) {
         <button class="btn primary" id="summary-btn" type="button">Summarize</button>
       </div>
     </div>
+    <div id="repo-facts" class="facts" hidden></div>
     <div class="readout" id="repo-figures">${loading(84)}</div>
     <div id="summary-slot"></div>
     ${panel("stars", "Star history", "Monthly new stars and the running total", `<div class="chart tall">${loading(360)}</div>`)}
@@ -332,12 +334,22 @@ async function repository(owner, name) {
     return;
   }
 
+  // Extra facts, so a failure is silent: the page is complete without them.
+  api(base + "/metadata")
+    .then((d) => {
+      const html = repoFacts(d);
+      if (t !== renderToken || !html) return;
+      $("#repo-facts").innerHTML = html;
+      $("#repo-facts").hidden = false;
+    })
+    .catch(() => {});
+
   const growth = o.stars_prev_30d > 0 ? Math.round(((o.stars_30d - o.stars_prev_30d) / o.stars_prev_30d) * 100) : null;
   const mergeRate = pct(o.prs_merged, o.prs_opened);
   const closeRate = pct(o.issues_closed, o.issues_opened);
   $("#repo-range").textContent = `Public activity from ${date(o.first_seen)} to ${lastIncludedDay(o.end)}`;
   $("#repo-figures").innerHTML =
-    figure("stars", o.stars, { star: true }) +
+    figure("stars", o.stars, { star: true, delta: "ever given, including later removed" }) +
     figure("stars in 30 days", o.stars_30d, {
       delta:
         growth === null

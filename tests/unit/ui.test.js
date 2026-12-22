@@ -15,6 +15,7 @@ import {
   avatar,
   repoName,
   sparkline,
+  repoFacts,
   figure,
   miniMarkdown,
   highlightSql,
@@ -119,4 +120,26 @@ test("errorBlock escapes the message and adds a retry button only when asked", (
     errorBlock("down", { retry: true }),
     /<button type="button" class="btn small" data-retry>Try again<\/button>/
   );
+});
+
+test("repository facts escape GitHub's text, name a new address and disappear without data", () => {
+  const metadata = {
+    full_name: "react/react",
+    description: "<img src=x>",
+    language: null,
+    topics: ["a<b"],
+    license: null,
+    owner_type: "organization",
+    archived: true,
+    stars: 240000,
+    forks: 1,
+    open_issues_and_prs: 900,
+  };
+  const html = repoFacts({ repo: "facebook/react", as_of: "2026-12-22T10:00:00.000Z", metadata });
+  assert.ok(html.includes("&lt;img src=x&gt;") && html.includes("a&lt;b") && !html.includes("<img"));
+  assert.ok(html.includes("Archived") && html.includes("Now at react/react"));
+  assert.ok(html.includes("240,000 stars on GitHub on 22 Dec 2026"));
+  assert.doesNotMatch(html, /null/);
+  assert.doesNotMatch(repoFacts({ repo: "React/React", as_of: "2026-12-22", metadata }), /Now at/);
+  assert.equal(repoFacts({ repo: "a/b", as_of: null, metadata: null }), "");
 });

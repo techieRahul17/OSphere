@@ -10,6 +10,7 @@ import * as Q from "./queries.js";
 import { guardSql, SqlGuardError } from "./sqlGuard.js";
 import { questionToSql, repoBrief, aiStatus } from "./ai/index.js";
 import { RateLimiter, clientKey } from "./http/rateLimit.js";
+import { repoMetadata } from "./github.js";
 import { StaticCache, pickEncoding, compressSync, notModified, MIN_COMPRESS_BYTES } from "./http/compression.js";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -196,6 +197,7 @@ export function createApp() {
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/flow$/, (m) => Q.repoFlow(repoParam(m[1], m[2]))],
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/heatmap$/, (m) => Q.repoHeatmap(repoParam(m[1], m[2]))],
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/contributors$/, (m) => Q.repoContributors(repoParam(m[1], m[2]))],
+    ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/metadata$/, (m) => repoMetadata(repoParam(m[1], m[2]))],
     [
       "POST",
       /^\/api\/repo\/([^/]+)\/([^/]+)\/brief$/,
@@ -399,6 +401,7 @@ export const API_ROUTES = [
   { method: "GET", path: "/api/repo/{owner}/{name}/flow" },
   { method: "GET", path: "/api/repo/{owner}/{name}/heatmap" },
   { method: "GET", path: "/api/repo/{owner}/{name}/contributors" },
+  { method: "GET", path: "/api/repo/{owner}/{name}/metadata" },
   { method: "POST", path: "/api/repo/{owner}/{name}/brief" },
   { method: "GET", path: "/api/compare" },
   { method: "GET", path: "/api/developer/{login}" },

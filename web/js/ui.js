@@ -82,6 +82,23 @@ export function repoName(repo) {
 }
 
 /** Inline SVG sparkline. */
+/** The facts line on a repository page, from /api/repo/{owner}/{name}/metadata. Empty when GitHub gave nothing. */
+export function repoFacts({ repo, as_of, metadata: m }) {
+  if (!m) return "";
+  const moved = m.full_name.toLowerCase() !== repo.toLowerCase();
+  const items = [
+    m.archived && "Archived",
+    m.language,
+    m.license && `${m.license} license`,
+    `${fmt(m.stars)} stars on GitHub on ${date(as_of.slice(0, 10))}`,
+    `${fmt(m.open_issues_and_prs)} open issues and pull requests`,
+    moved && `Now at ${m.full_name}`,
+  ].filter(Boolean);
+  return `${m.description ? `<p class="about">${esc(m.description)}</p>` : ""}
+    <ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
+    ${m.topics.length ? `<p class="topics">Topics: ${m.topics.map(esc).join(", ")}</p>` : ""}`;
+}
+
 export function sparkline(values, w = 88, h = 26) {
   if (!values?.length) return "";
   const max = Math.max(...values, 1);

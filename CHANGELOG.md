@@ -4,6 +4,10 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Repository pages show the description, language, license, topics and current star count from GitHub, and the new address of a repository that moved. `GET /api/repo/{owner}/{name}/metadata` serves the same. Set `OSPHERE_GITHUB_TOKEN` for more than 60 lookups an hour, or `OSPHERE_GITHUB=off` to disable it.
+
 ## [0.2.0-beta.1] - 2026-12-22
 
 The second test build of version 0.2: reads from daily rollups, and a monitor for drops in event coverage. The coverage alert passes its drill. Still open: response times under 800 ms at the 95th percentile, and the seven-day load from phase 1, both of which need a real cluster.
