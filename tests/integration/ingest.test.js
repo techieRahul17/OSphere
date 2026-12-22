@@ -153,7 +153,7 @@ test("an unreachable ClickHouse is reported clearly", async () => {
   );
 });
 
-test("the command line loads, reports gaps and exits with a meaningful code", async () => {
+test("the command line loads, reports gaps and low coverage, and exits with a meaningful code", async () => {
   const { execFile } = await import("node:child_process");
   const run = (...args) =>
     new Promise((resolve) => {
@@ -187,6 +187,31 @@ test("the command line loads, reports gaps and exits with a meaningful code", as
   const gaps = await run("gaps", "--from", "2026-02-10T15", "--to", "2026-02-10T18");
   assert.equal(gaps.code, 1);
   assert.deepEqual(gaps.lines[0].gap, { from: "2026-02-10 17:00:00", to: "2026-02-10 18:00:00" });
+
+  // Coverage drill: stars fall to a quarter of normal while pushes grow.
+  const drill = (stars) => [
+    ...Array.from({ length: 28 }, (_, i) => new Date(Date.UTC(2026, 0, 13 + i)).toISOString().slice(0, 10)).flatMap(
+      (day) => [
+        { day, type: "PushEvent", events: 2_000_000 },
+        { day, type: "WatchEvent", events: 80_000 },
+      ]
+    ),
+    { day: "2026-02-10", type: "PushEvent", events: 2_400_000 },
+    { day: "2026-02-10", type: "WatchEvent", events: stars },
+  ];
+  ch.state.daily = drill(20_000);
+  const low = await run("coverage", "--day", "2026-02-10");
+  assert.equal(low.code, 1, low.stderr);
+  assert.equal(low.lines[0].low.type, "WatchEvent");
+  assert.equal(low.lines.at(-1).status, "low");
+  ch.state.daily = drill(78_000);
+  const normal = await run("coverage", "--day", "2026-02-10");
+  assert.equal(normal.code, 0, normal.stderr);
+  assert.equal(normal.lines.at(-1).status, "ok");
+  ch.state.daily = [];
+  const unknown = await run("coverage", "--day", "2026-02-10");
+  assert.equal(unknown.code, 0, "a new cluster has no baseline yet and must not raise an alert every day");
+  assert.equal(unknown.lines.at(-1).status, "unknown");
 
   const bad = await run("load", "--from", "2026-02-10");
   assert.equal(bad.code, 2);

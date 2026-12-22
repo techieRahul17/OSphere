@@ -55,20 +55,30 @@ npm run ingest -- load --from 2026-02-10T15 --to 2026-02-10T16 --replay
 npm run ingest -- latest                                      every hour after the newest loaded one
 npm run ingest -- latest --since 2026-01-01                   first run: start from this date
 npm run ingest -- gaps --from 2026-01-01 --to 2026-03-01      list hours that are not loaded
+npm run ingest -- coverage --day 2026-02-28                   compare a day with the 28 days before it
 ```
 
-Output is one JSON object per line, ready for a log collector. Exit codes: `0` success, `1` a load failed or gaps were found, `2` bad usage or configuration. The same commands run in the container image: `docker run --env-file .env ghcr.io/techierahul17/osphere node scripts/ingest.js latest`.
+Output is one JSON object per line, ready for a log collector. Exit codes: `0` success, `1` a load failed, gaps were found or coverage dropped, `2` bad usage or configuration. The same commands run in the container image: `docker run --env-file .env ghcr.io/techierahul17/osphere node scripts/ingest.js latest`.
 
 ## Run it every hour
 
-GH Archive publishes each hour a few minutes after it ends. Run `latest` every hour at about 15 minutes past, and `gaps` once a day over the last 30 days:
+GH Archive publishes each hour a few minutes after it ends. Run `latest` every hour at about 15 minutes past, and `gaps` (over the last 30 days) and `coverage` (yesterday) once a day:
 
 ```
 15 * * * *  node scripts/ingest.js latest
 30 6 * * *  node scripts/ingest.js gaps --from "$(date -u -d '30 days ago' +%F)" --to "$(date -u +%F)"
+40 6 * * *  node scripts/ingest.js coverage
 ```
 
 `.github/workflows/ingest.yml` does the same from GitHub Actions when the repository variable `OSPHERE_INGEST_ENABLED` is `true` and the secrets `OSPHERE_INGEST_URL`, `OSPHERE_INGEST_USER` and `OSPHERE_INGEST_PASSWORD` are set.
+
+## Coverage monitor
+
+`gaps` finds hours that were not loaded. `coverage` finds hours that loaded but hold too little, which is how GitHub's feed has failed before. It compares each event type's count for one day (yesterday by default) with the median of the 28 days before it, and reports every type below half of that median. Types with fewer than 500 events a day are not judged. With fewer than 14 earlier days the status is `unknown` and the exit code is `0`.
+
+On the public dataset it reports 10 October 2025, when the feed all but stopped, and passes 20 February 2026. It does not see a slow decline: after 28 days the lower level is the new baseline. The weekly chart on the Data page shows those.
+
+The daily workflow opens an issue labelled `coverage-drop`, or adds a comment if one is already open.
 
 ## Throughput
 
