@@ -4,6 +4,10 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.4.0-alpha.1] - 2026-12-23
+
+The first test build of version 0.4: the assistant's accuracy is measured, and its answers without a model are far better. The model itself has not been scored yet, because that needs an API key.
+
 ### Added
 
 - Accuracy evaluation of the assistant (`npm run eval`): 200 questions with reference queries. CI scores the built-in rules on every change. `docs/evaluation.md` has the scores and how to read them.
@@ -164,7 +168,8 @@ The first release: analytics for public GitHub activity on ClickHouse, with the 
 - Analytics windows end on 1 March 2026 because the public dataset's coverage drops after that date. See [ADR 0003](docs/adr/0003-fixed-data-end.md).
 - Merged pull requests are detected with `merged_at`, because the public dataset stopped filling the `merged` flag in 2024.
 
-[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.3.0...develop
+[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.4.0-alpha.1...develop
+[0.4.0-alpha.1]: https://github.com/techieRahul17/osphere/compare/v0.3.0...v0.4.0-alpha.1
 [0.3.0]: https://github.com/techieRahul17/osphere/compare/v0.1.1...v0.3.0
 [0.3.0-rc.1]: https://github.com/techieRahul17/osphere/compare/v0.3.0-beta.1...v0.3.0-rc.1
 [0.3.0-beta.1]: https://github.com/techieRahul17/osphere/compare/v0.3.0-alpha.1...v0.3.0-beta.1
