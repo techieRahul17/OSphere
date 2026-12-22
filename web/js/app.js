@@ -26,6 +26,8 @@ import {
 } from "./ui.js";
 import { lineChart, barChart, starHistory, heatmap, donut, autoChart, disposeAll, SERIES, STAR } from "./charts.js";
 import { mergeGapNote, chartMarks } from "./datanotes.js";
+import { DIAL, dialData, dialSvg, dialText, hourLabel, polar } from "./dial.js";
+import { COLUMNS } from "./schema.js";
 import { PILLARS, VERSIONS } from "./features.js";
 
 const view = $("#view");
@@ -95,6 +97,10 @@ function route() {
     view.innerHTML = "";
     scrollTo({ top: 0 });
     render(m, qs);
+    // Restart the short page fade; CSS turns it off for people who prefer reduced motion.
+    view.classList.remove("enter");
+    void view.offsetWidth;
+    view.classList.add("enter");
     return;
   }
   document.title = "Not found - OSphere";
@@ -120,14 +126,21 @@ const SUGGESTIONS = [
 function explore() {
   const t = renderToken;
   view.innerHTML = `
-    <div class="page-head">
-      <div><h1>Open-source activity</h1><p class="lede" id="pulse-range">Public GitHub events in the 24 hours before the end of the data window.</p></div>
-      <form class="ask-form" id="ask-inline" role="search">
-        <label class="sr-only" for="ask-inline-q">Ask a question about GitHub activity</label>
-        <input class="input" id="ask-inline-q" name="q" placeholder="Ask about stars, pull requests, issues or contributors" />
-        <button class="btn primary" type="submit">Ask</button>
-      </form>
-    </div>
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Open-source activity</h1>
+        <p class="lede" id="pulse-range">Public GitHub events in the 24 hours before the end of the data window.</p>
+        <form class="ask-form" id="ask-inline" role="search">
+          <label class="sr-only" for="ask-inline-q">Ask a question about GitHub activity</label>
+          <input class="input" id="ask-inline-q" name="q" placeholder="Ask about stars, pull requests, issues or contributors" />
+          <button class="btn primary" type="submit">Ask</button>
+        </form>
+        <ul class="prompts" aria-label="Example questions">${SUGGESTIONS.slice(0, 3)
+          .map((s) => `<li><a href="#/ask?q=${encodeURIComponent(s)}">${esc(s)}</a></li>`)
+          .join("")}</ul>
+      </div>
+      <div class="hero-dial" id="pulse-dial">${loading(360)}</div>
+    </section>
     <div class="readout" id="pulse-figures">${loading(84)}</div>
     <div class="grid cols-main">
       <section class="panel">
@@ -135,10 +148,7 @@ function explore() {
           <div class="segmented" id="trend-range" role="group" aria-label="Time range"><button data-d="1">24 hours</button><button data-d="7">7 days</button><button data-d="30">30 days</button></div></div>
         <div id="trending">${loading(520)}</div>
       </section>
-      <div class="stack">
-        ${panel("pulse-chart", "Events per hour", "Pull requests, comments, stars, issues, forks and releases", `<div class="chart short">${loading(230)}</div>`)}
-        ${panel("owners", "Rising owners", "Accounts whose repositories gained the most stars in 7 days", loading(320))}
-      </div>
+      ${panel("owners", "Rising owners", "Accounts whose repositories gained the most stars in 7 days", loading(520))}
     </div>`;
 
   $("#ask-inline").addEventListener("submit", (e) => {
@@ -147,7 +157,15 @@ function explore() {
     location.hash = "#/ask?q=" + encodeURIComponent(q);
   });
 
-  fill("#pulse-figures", api("/pulse"), renderPulse, t);
+  api("/pulse")
+    .then(current(t, renderPulse))
+    .catch(
+      current(t, (e) => {
+        // One request feeds the dial and the figures, so report a failure once.
+        $("#pulse-dial").innerHTML = "";
+        $("#pulse-figures").innerHTML = errorBlock(e.message, { retry: true });
+      })
+    );
   fill("#owners", api("/creators?days=7"), renderOwners, t);
   const loadTrending = (days) => {
     $$("#trend-range button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.d) === days)));
@@ -170,23 +188,67 @@ function renderPulse(p) {
     figure("active repositories", x.repos);
   countUp($("#pulse-figures"));
 
-  const hours = [...new Set(p.series.map((r) => r.t))].sort();
-  const types = [
-    ["PullRequestEvent", "Pull requests"],
-    ["IssueCommentEvent", "Comments"],
-    ["WatchEvent", "Stars"],
-    ["IssuesEvent", "Issues"],
-    ["ForkEvent", "Forks"],
-    ["ReleaseEvent", "Releases"],
-  ];
-  const value = (h, type) => p.series.find((r) => r.t === h && r.type === type)?.c || 0;
-  const el = $("#pulse-chart .chart") || $("#pulse-chart");
-  lineChart(el, {
-    x: hours.map((h) => h.slice(11, 16)),
-    stack: true,
-    colors: [SERIES[0], SERIES[1], STAR, SERIES[2], SERIES[3], SERIES[5]],
-    series: types.map(([type, name]) => ({ name, data: hours.map((h) => value(h, type)) })),
+  renderDial(p.series);
+}
+
+const DIAL_TYPES = [
+  ["PullRequestEvent", "Pull requests", SERIES[0]],
+  ["IssueCommentEvent", "Comments", SERIES[1]],
+  ["WatchEvent", "Stars", STAR],
+  ["IssuesEvent", "Issues", SERIES[2]],
+  ["ForkEvent", "Forks", SERIES[3]],
+  ["ReleaseEvent", "Releases", SERIES[5]],
+];
+
+function renderDial(series) {
+  const data = dialData(series, DIAL_TYPES);
+  const root = $("#pulse-dial");
+  root.innerHTML = `
+    <div class="dial" id="dial" tabindex="0" role="slider" aria-label="Activity by hour of the day" aria-valuemin="0" aria-valuemax="23" aria-valuenow="0">
+      ${dialSvg(data, DIAL_TYPES)}
+      <div class="dial-center" aria-hidden="true"><span class="value" id="dial-value"></span><span class="label" id="dial-label"></span></div>
+    </div>
+    <div class="dial-legend">
+      <h2>The day by the hour</h2><p class="note">Every event except pushes. Point at an hour, or use the arrow keys.</p>
+      <dl>${DIAL_TYPES.map(([, label, color]) => `<div><dt><i style="background:${color}"></i>${label}</dt><dd></dd></div>`).join("")}</dl>
+    </div>`;
+  const dial = $("#dial");
+  const body = $(".dial-body", dial);
+  let picked = null; // chosen with the keyboard or a click; pointing only previews
+  const show = (hour) => {
+    const values = hour === null ? data.totals : data.hours[hour].values;
+    $("#dial-value").textContent = fmt(hour === null ? data.total : data.hours[hour].total);
+    $("#dial-label").textContent = hour === null ? "in 24 hours" : hourLabel(hour);
+    $$("dd", root).forEach((dd, i) => (dd.textContent = fmt(values[i])));
+    $$(".dial-hour", dial).forEach((g) => g.classList.toggle("on", Number(g.dataset.h) === hour));
+    dial.classList.toggle("focused", hour !== null);
+    const [x, y] = polar(((hour ?? 0) + 0.5) * 15, DIAL.orbit);
+    body.setAttribute("cx", x);
+    body.setAttribute("cy", y);
+    dial.setAttribute("aria-valuenow", String(hour ?? 0));
+    dial.setAttribute("aria-valuetext", dialText(data, hour, DIAL_TYPES));
+  };
+  dial.addEventListener("pointerover", (e) => {
+    const g = e.target.closest(".dial-hour");
+    if (g) show(Number(g.dataset.h));
   });
+  dial.addEventListener("pointerleave", () => show(picked));
+  dial.addEventListener("click", (e) => {
+    const g = e.target.closest(".dial-hour");
+    picked = g && Number(g.dataset.h) !== picked ? Number(g.dataset.h) : null;
+    show(picked);
+  });
+  dial.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (step) picked = picked === null ? (step > 0 ? 0 : 23) : (picked + step + 24) % 24;
+    else if (e.key === "Home") picked = 0;
+    else if (e.key === "End") picked = 23;
+    else if (e.key === "Escape") picked = null;
+    else return;
+    e.preventDefault();
+    show(picked);
+  });
+  show(null);
 }
 
 function renderTrending(d) {
@@ -195,15 +257,16 @@ function renderTrending(d) {
     `New stars from unique accounts, ${d.days === 1 ? "24 hours" : `${d.days} days`} to ${date(d.end)}`;
   if (!d.repos.length)
     return ($("#trending").innerHTML = `<p class="empty">No stars were recorded in this window.</p>`);
-  $("#trending").innerHTML = `<div class="table-wrap" style="max-height:none"><table>
-    <thead><tr><th scope="col">#</th><th scope="col">Repository</th><th scope="col" class="num">Stars</th><th scope="col" class="num">Forks</th><th scope="col" class="num">PRs</th><th scope="col">Daily stars</th></tr></thead>
+  $("#trending").innerHTML = `<div class="table-wrap" style="max-height:none"><table class="trending">
+    <thead><tr><th scope="col">#</th><th scope="col">Repository</th><th scope="col">Daily stars</th><th scope="col" class="num">Stars</th><th scope="col" class="num">Forks</th><th scope="col" class="num">PRs</th></tr></thead>
     <tbody>${d.repos
       .map(
         (r, i) => `<tr data-href="${repoHref(r.repo)}">
           <td class="rank">${i + 1}</td>
-          <td class="grow"><a href="${repoHref(r.repo)}">${repoName(r.repo)}</a><div class="meter"><i style="width:${((r.stars / max) * 100).toFixed(1)}%"></i></div></td>
-          <td class="num stars">${fmt(r.stars)}</td><td class="num">${fmt(r.forks)}</td><td class="num">${fmt(r.prs)}</td>
-          <td>${sparkline(r.spark)}</td></tr>`
+          <td class="grow"><a href="${repoHref(r.repo)}">${repoName(r.repo)}</a></td>
+          <td class="trend">${sparkline(r.spark, 112, 34)}</td>
+          <td class="num stars">${fmt(r.stars)}<div class="meter"><i style="width:${((r.stars / max) * 100).toFixed(1)}%"></i></div></td>
+          <td class="num">${fmt(r.forks)}</td><td class="num">${fmt(r.prs)}</td></tr>`
       )
       .join("")}</tbody></table></div>`;
   bindRowLinks("#trending");
@@ -213,7 +276,7 @@ function renderOwners(d) {
   if (!d.creators.length)
     return ($("#owners").innerHTML = `<p class="empty">No owners gained stars in this window.</p>`);
   $("#owners").innerHTML = `<div class="list">${d.creators
-    .slice(0, 8)
+    .slice(0, 12)
     .map(
       (c) => `<a href="${repoHref(c.top_repo)}">${avatar(c.owner)}
         <span class="body"><span class="name">${esc(c.owner)}</span><span class="sub">${esc(c.top_repo.split("/")[1])}${c.repos > 1 ? ` and ${c.repos - 1} more` : ""}</span></span>
@@ -484,6 +547,7 @@ function compare(qs) {
       api("/compare?repos=" + repos.map(encodeURIComponent).join(",")),
       (d) => {
         lineChart($("#race .chart"), {
+          endLabels: true,
           x: d.months.map((m) => m.slice(0, 7)),
           series: d.series.map((s) => ({ name: s.repo, data: s.cumulative })),
         });
@@ -496,10 +560,10 @@ function compare(qs) {
           ["Issues opened", "issues"],
         ];
         $("#scorecard").innerHTML =
-          `<div class="table-wrap"><table><thead><tr><th scope="col">Metric</th>${d.totals.map((x) => `<th scope="col" class="num">${esc(x.repo)}</th>`).join("")}</tr></thead><tbody>${rows
+          `<div class="table-wrap"><table class="scorecard"><thead><tr><th scope="col">Metric</th>${d.totals.map((x) => `<th scope="col" class="num">${esc(x.repo)}</th>`).join("")}</tr></thead><tbody>${rows
             .map(([label, k]) => {
               const best = Math.max(...d.totals.map((x) => x[k]));
-              return `<tr><td>${label}</td>${d.totals.map((x) => `<td class="num${x[k] === best && best > 0 ? " lead" : ""}">${fmt(x[k])}</td>`).join("")}</tr>`;
+              return `<tr><td>${label}</td>${d.totals.map((x, i) => `<td class="num${x[k] === best && best > 0 ? " lead" : ""}">${fmt(x[k])}<div class="meter"><i style="width:${best > 0 ? ((x[k] / best) * 100).toFixed(1) : 0}%;background:${SERIES[i]}"></i></div></td>`).join("")}</tr>`;
             })
             .join("")}</tbody></table></div>`;
       },
@@ -550,7 +614,7 @@ function ask(qs) {
       <textarea class="textarea" id="ask-q" rows="2" placeholder="Which repositories gained the most stars in the last 30 days?">${esc(q)}</textarea>
       <button class="btn primary" type="submit" id="ask-btn">Ask</button>
     </form>
-    <div class="suggestions" aria-label="Example questions">${SUGGESTIONS.map((s) => `<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+    <div class="suggestions" role="group" aria-label="Example questions">${SUGGESTIONS.map((s) => `<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div>
     <div id="answer" class="mt"></div>`;
   const form = $("#ask-form");
   const input = $("#ask-q");
@@ -681,13 +745,28 @@ function sqlPage(qs) {
       )
         .map((k) => `<option>${esc(k)}</option>`)
         .join("")}</select></div></div>
-    <section class="panel">
+    <div class="grid cols-sql"><section class="panel">
       <label class="sr-only" for="sql">Query</label>
       <textarea class="sql-editor" id="sql" spellcheck="false">${esc(qs.get("q") || EXAMPLES[Object.keys(EXAMPLES)[0]].replaceAll("{END}", end))}</textarea>
       <div class="filters mt"><button class="btn primary" id="run" type="button">Run query</button><span class="note">One SELECT statement, up to 1,000 rows. The data window ends at ${esc(end)} UTC.</span></div>
     </section>
+    ${panel(
+      "columns",
+      "Columns",
+      "Select one to insert it",
+      `<ul class="columns">${COLUMNS.map(
+        ([name, type, note]) =>
+          `<li><button type="button" data-column="${name}"><span class="column-name">${name}</span><span class="column-type">${type}</span><span class="column-note">${esc(note)}</span></button></li>`
+      ).join("")}</ul>`
+    )}</div>
     <div id="sql-out" class="mt"></div>`;
   const editor = $("#sql");
+  $$("[data-column]").forEach((b) =>
+    b.addEventListener("click", () => {
+      editor.setRangeText(b.dataset.column, editor.selectionStart, editor.selectionEnd, "end");
+      editor.focus();
+    })
+  );
   $("#examples").addEventListener("change", (e) => {
     if (e.target.value) editor.value = EXAMPLES[e.target.value].replaceAll("{END}", end);
     e.target.value = "";
@@ -723,8 +802,6 @@ function sqlPage(qs) {
   }
   if (qs.get("q")) run();
 }
-
-// Roadmap ----------------------------------------------------------------------
 
 // Data coverage ----------------------------------------------------------------
 
@@ -803,10 +880,17 @@ function renderCoverageFigures(c) {
   countUp($("#coverage-figures"));
 }
 
+// Roadmap ----------------------------------------------------------------------
+
 function roadmap() {
   const all = PILLARS.flatMap((p) => p.features.map((f) => ({ ...f, area: p.name })));
   const live = all.filter((f) => f.status === "live").length;
   const released = VERSIONS.filter((v) => v.status === "released").at(-1);
+  const versionProgress = (id) => {
+    const features = all.filter((f) => f.release === id);
+    const done = features.filter((f) => f.status === "live").length;
+    return `<div class="progress"><div class="meter"><i style="width:${features.length ? (done / features.length) * 100 : 0}%"></i></div><span>${done} of ${features.length} features live</span></div>`;
+  };
   let releaseFilter = "all";
   let statusFilter = "all";
 
@@ -815,7 +899,7 @@ function roadmap() {
     <div class="versions">${VERSIONS.map(
       (
         v
-      ) => `<div class="version ${v.status}"><span class="num">${v.id}</span><h3>${esc(v.name)}</h3><span class="state">${v.status === "released" ? `Released as v${v.id}.0` : v.status === "next" ? "In progress next" : "Planned"}</span>
+      ) => `<div class="version ${v.status}"><span class="num">${v.id}</span><h3>${esc(v.name)}</h3><span class="state">${v.status === "released" ? `Released as v${v.id}.0` : v.status === "next" ? "In progress" : "Planned"}</span>${versionProgress(v.id)}
         <ol>${v.phases.map((p) => `<li>${esc(p.name)}</li>`).join("")}</ol></div>`
     ).join("")}</div>
     <section class="panel">
@@ -893,6 +977,7 @@ function staticItems(q) {
     ["Ask", "#/ask"],
     ["Compare repositories", "#/compare"],
     ["SQL", "#/sql"],
+    ["Data coverage", "#/data"],
     ["Roadmap", "#/roadmap"],
   ]
     .filter(([label]) => !s || label.toLowerCase().includes(s.toLowerCase()))
