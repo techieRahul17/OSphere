@@ -34,6 +34,7 @@ export async function startMockWriter() {
     events: [],
     log: [],
     statements: [],
+    daily: [], // rows the coverage query returns
     failInserts: 0, // fail this many github_events inserts, then succeed
   };
   const server = http.createServer((req, res) => {
@@ -87,6 +88,10 @@ export async function startMockWriter() {
               latest_status: status,
             }))
         );
+      }
+      if (sql.includes("toString(toDate(created_at)) AS day")) {
+        const [from, to] = [param("from").slice(0, 10), param("to").slice(0, 10)];
+        return json(state.daily.filter((r) => r.day >= from && r.day < to));
       }
       if (sql.includes("max(hour)")) {
         const done = [...latestStatuses(state.log)].filter(([, s]) => s === "done").map(([h]) => h);

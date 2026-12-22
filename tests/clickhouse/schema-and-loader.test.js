@@ -117,6 +117,12 @@ test("replaying and repairing an hour leaves every table with the same totals", 
   assert.equal((await findGaps(loader, H15, H17)).missing.length, 0, "the repaired hour is no longer a gap");
 });
 
+test("the loader role can run the coverage check", { skip }, async () => {
+  const { checkCoverage } = await import("../../ingest/monitor.js");
+  const r = await checkCoverage(loader, parseHour("2026-02-10"));
+  assert.equal(r.status, "unknown", "one loaded day has no baseline");
+});
+
 test("the loader role cannot drop tables or read other databases", { skip }, async () => {
   for (const table of HOUR_TABLES) await assert.rejects(loader.exec(`DROP TABLE ${table}`), /Not enough privileges/);
   await assert.rejects(loader.exec("CREATE TABLE extra (x UInt8) ENGINE = Memory"), /Not enough privileges/);

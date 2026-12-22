@@ -6,6 +6,7 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Added
 
+- Coverage monitor (`npm run ingest -- coverage`): compares each event type with its median over the previous 28 days and reports drops. The daily ingest workflow opens an issue when it finds one.
 - Explore opens with the day as a dial: 24 hours around a ring, stacked by event type, readable by pointing, touch or arrow keys.
 - SQL page: a list of the columns people use most, with notes on gaps; selecting one inserts it.
 - Compare: repository names at the end of their lines, and bars in the scorecard.
@@ -25,6 +26,7 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Fixed
 
+- The ingest command returns its real exit code on Windows, where it could abort with 127 after finishing.
 - The loader works on current ClickHouse servers. Its status query reused a column name as an alias, which they reject.
 - Rising owners no longer runs the account and repository names together.
 - Reloading an archive hour no longer counts it twice in the daily rollups. The loader now clears the hour from the rollups as well as from the raw events.

@@ -4,14 +4,16 @@
 //   node scripts/ingest.js latest                       load every hour after the newest loaded one
 //   node scripts/ingest.js load --from 2026-02-10 --to 2026-02-11 [--replay]
 //   node scripts/ingest.js gaps --from 2026-02-01 --to 2026-03-01
+//   node scripts/ingest.js coverage [--day 2026-02-28]  compare a day with the 28 days before it
 //
-// Output is one JSON object per line. Exit codes: 0 success, 1 a load failed or gaps were found,
+// Output is one JSON object per line. Exit codes: 0 success, 1 a load failed, gaps were found or a day is short of events,
 // 2 bad usage or configuration.
 import { parseArgs } from "node:util";
 import { createWriter } from "../ingest/writer.js";
 import { loadRange, findGaps, lastDoneHour } from "../ingest/loader.js";
 import { parseHour, addHours, fileTime } from "../ingest/hours.js";
 import { DEFAULT_ARCHIVE_URL } from "../ingest/source.js";
+import { checkCoverage } from "../ingest/monitor.js";
 
 try {
   process.loadEnvFile();
@@ -23,6 +25,7 @@ const USAGE = `Usage:
   ingest latest [--since YYYY-MM-DD]
   ingest load --from <hour> --to <hour> [--replay]
   ingest gaps --from <hour> --to <hour>
+  ingest coverage [--day YYYY-MM-DD]
 
 Hours are UTC, written YYYY-MM-DD or YYYY-MM-DDTHH; ranges include --from and exclude --to.`;
 
@@ -41,6 +44,7 @@ try {
       from: { type: "string" },
       to: { type: "string" },
       since: { type: "string" },
+      day: { type: "string" },
       replay: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -52,7 +56,7 @@ const { positionals, values } = parsed;
 const command = positionals[0];
 if (values.help) fail(USAGE, 0);
 if (!command) fail(USAGE);
-if (!["load", "latest", "gaps"].includes(command)) fail(`Unknown command "${command}".\n\n${USAGE}`);
+if (!["load", "latest", "gaps", "coverage"].includes(command)) fail(`Unknown command "${command}".\n\n${USAGE}`);
 
 const env = process.env;
 if (!env.OSPHERE_INGEST_URL) fail("Set OSPHERE_INGEST_URL to the ClickHouse HTTP address of your own cluster.");
@@ -102,6 +106,17 @@ async function run() {
     const from = last ? addHours(parseHour(last), 1) : values.since ? hourArg("since") : addHours(to, -24);
     return load(from, to);
   }
+  if (command === "coverage") {
+    // Yesterday (UTC) unless told otherwise: today is never complete.
+    const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+    const chosen = values.day ? hourArg("day") : addHours(today, -24);
+    const day = parseHour(fileTime(chosen).slice(0, 10));
+    const { status, types, ...rest } = await checkCoverage(writer, day);
+    for (const t of types.filter((x) => x.low)) log({ low: t });
+    const msg = { ok: "Coverage is normal.", low: "Coverage dropped.", unknown: "Not enough earlier days to compare." };
+    log({ msg: msg[status], ...rest, status, typesChecked: types.length });
+    return status === "low" ? 1 : 0;
+  }
   const { missing, spans } = await findGaps(writer, hourArg("from"), hourArg("to"));
   for (const [start, end] of spans) log({ gap: { from: fileTime(start), to: fileTime(end) } });
   log({ msg: missing.length ? "Gaps found." : "No gaps.", missingHours: missing.length });
@@ -115,4 +130,5 @@ try {
   log({ msg: "Failed.", error: err.message });
   code = 1;
 }
-process.exit(code);
+// Not process.exit(): on Windows it can abort while a finished request is closing, which replaces the exit code.
+process.exitCode = code;
