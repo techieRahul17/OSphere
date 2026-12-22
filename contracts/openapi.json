@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OSphere API",
-    "version": "0.3.0",
+    "version": "0.4.0-alpha.0",
     "summary": "Open-source analytics over public GitHub events.",
     "description": "All analytics windows end at the configured data end (`dataEnd` in /api/health). Times are UTC. Every error response has the shape `{ \"error\": string }` with a message written for people.",
     "license": {
