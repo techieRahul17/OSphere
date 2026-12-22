@@ -64,8 +64,10 @@ Columns:
 - repo_name LowCardinality(String): 'owner/name', case-sensitive (e.g. 'facebook/react', 'ClickHouse/ClickHouse')
 - created_at DateTime (UTC)
 - action Enum8: 'opened','closed','reopened','created','started','published', ... ('none' when not applicable)
-- merged UInt8, merged_at DateTime, merged_by, closed_at. The merged flag is empty from 2024 on, so detect a merged PR with:
-  action = 'closed' AND (merged = 1 OR merged_at > toDateTime(86400))
+- merged UInt8, merged_at DateTime, merged_by, closed_at. How a merge is recorded changed over time, so detect a merged PR with:
+  (action = 'merged' OR (action = 'closed' AND (merged = 1 OR merged_at > toDateTime(86400))))
+  The source has no merge data from 2025-10-09 to 2025-12-01; say so if a question covers that period.
+- From 2025-10-09, pull request titles, labels, commits, additions, deletions and push_size are empty in the source.
 - number UInt32, title String, labels Array(LowCardinality(String)), state Enum8('none','open','closed')
 - comments, review_comments, commits, additions, deletions, changed_files UInt32
 - author_association Enum8('NONE','CONTRIBUTOR','OWNER','COLLABORATOR','MEMBER','MANNEQUIN')
@@ -76,7 +78,7 @@ Rules:
 - The dataset's reliable "now" is ${end} UTC. Express "recent", "this month", "last N days" relative to it:
   created_at >= toDateTime('${end}') - INTERVAL N DAY AND created_at < toDateTime('${end}'). Never use now() or today().
 - Stars = count of WatchEvent. Opened PRs = PullRequestEvent with action = 'opened'.
-  Merged PRs = PullRequestEvent with action = 'closed' AND (merged = 1 OR merged_at > toDateTime(86400)).
+  Merged PRs = PullRequestEvent with (action = 'merged' OR (action = 'closed' AND (merged = 1 OR merged_at > toDateTime(86400)))).
 - Exclude bots when ranking people: actor_login NOT LIKE '%[bot]'.
 - Always filter on event_type when you can (it is the first column of the sort key), and bound time ranges for heavy scans.
 - Return at most 100 rows (add LIMIT). Give columns readable snake_case aliases.

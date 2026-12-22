@@ -25,7 +25,7 @@ test("explore shows the activity readout, trending repositories and rising owner
   await expect(page.locator("#owners .list a").first()).toContainText("openclaw");
   await expect(page.locator("#status-ch")).toContainText("ClickHouse");
   await expect(page.locator("#status-ai")).toHaveText("Assistant on built-in rules");
-  await expect(page.locator("#status-version")).toHaveText("Version 0.1.0");
+  await expect(page.locator("#status-version")).toHaveText(/^Version \d+\.\d+\.\d+/);
 });
 
 test("trending range buttons switch the window", async ({ page }) => {

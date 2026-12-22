@@ -1,0 +1,57 @@
+# Data notes
+
+What the source data can and cannot tell you. OSphere reads [GH Archive](https://www.gharchive.org), which records GitHub's public events API. The shape of those events has changed over the years; this page lists the changes that affect OSphere's numbers, with the evidence and what the code does about each.
+
+Every figure below was measured on the public ClickHouse playground (`github_events`). Re-run the queries to check them.
+
+## Pull request merges
+
+GitHub changed how a merge appears in the event stream in 2025.
+
+| Period                   | How a merge is recorded                                        | Merges per month (approx.) |
+| ------------------------ | -------------------------------------------------------------- | -------------------------- |
+| Until 2023               | `action = 'closed'` with `merged = 1` and `merged_at` set      | Up to 3.4 million          |
+| 2024 to 2025-10-08       | `action = 'closed'` with `merged_at` set; `merged` is always 0 | About 2.9 million          |
+| 2025-10-09 to 2025-12-01 | Not recorded at all                                            | 0                          |
+| From 2025-12-02          | A separate event with `action = 'merged'`                      | About 2.2 million          |
+
+OSphere counts a merged pull request with `MERGED_PR` in `server/queries.js`:
+
+```sql
+event_type = 'PullRequestEvent'
+AND (action = 'merged' OR (action = 'closed' AND (merged = 1 OR merged_at > toDateTime(86400))))
+```
+
+The generated SQL from the assistant uses the same condition. Monthly pull request charts that cover October to December 2025 carry a caption explaining the gap. Merge rates over windows that include the gap are understated.
+
+Before version 0.1.1, OSphere checked only the `closed` form, so every merged count after 2025-10-08 read zero.
+
+Check:
+
+```sql
+SELECT toStartOfMonth(created_at) AS m,
+       countIf(action = 'merged') AS merged_action,
+       countIf(action = 'closed' AND merged_at > toDateTime(86400)) AS closed_with_merged_at
+FROM github_events
+WHERE event_type = 'PullRequestEvent' AND created_at >= '2025-06-01' AND created_at < '2026-03-01'
+GROUP BY m ORDER BY m
+```
+
+## Trimmed payloads from October 2025
+
+From 2025-10-09, pull request and push events carry only identifiers. These columns are empty (empty string, 0 or an empty array) for events after that date:
+
+| Event              | Empty columns                                                                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `PullRequestEvent` | `title`, `labels`, `state`, `comments`, `review_comments`, `commits`, `additions`, `deletions`, `changed_files`, `merged_at`, `merged_by` |
+| `PushEvent`        | `push_size`, `push_distinct_size`                                                                                                         |
+
+Issue events, issue comments, reviews, releases and stars still carry their full payloads. OSphere does not show pull request titles or push sizes, so no page is affected; questions to the assistant that rely on these columns will return zero for recent periods. Restoring them needs the GitHub API, planned as metadata enrichment in version 0.2.
+
+## Event volume from March 2026
+
+The playground's event volume falls sharply from March 2026: monthly stars drop from about 3 million to under 100,000. This is why every window ends at `OSPHERE_DATA_END`, 2026-03-01 by default ([ADR 0003](adr/0003-fixed-data-end.md)). The nightly live tests fail if coverage before that date degrades.
+
+## Automation accounts
+
+Bots open a large share of pull requests (`dependabot` alone about 100,000 a week). Rankings of people exclude accounts ending in `[bot]`. Totals such as "pull requests opened" include them, as GitHub does.

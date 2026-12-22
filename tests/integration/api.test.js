@@ -3,6 +3,7 @@ import { test, before, after, describe } from "node:test";
 import assert from "node:assert/strict";
 import { startApp } from "../helpers/app.js";
 import { KNOWN_REPO, KNOWN_DEV, mock } from "../helpers/mock-clickhouse.js";
+import pkg from "../../package.json" with { type: "json" };
 
 let app;
 before(async () => (app = await startApp()));
@@ -16,14 +17,14 @@ describe("service endpoints", () => {
     const n = mock.requests.length;
     const { status, body } = await json(await app.get("/api/live"));
     assert.equal(status, 200);
-    assert.deepEqual(body, { ok: true, version: "0.1.0" });
+    assert.deepEqual(body, { ok: true, version: pkg.version });
     assert.equal(mock.requests.length, n);
   });
 
   test("GET /api/health reports ClickHouse, the assistant and the data window", async () => {
     const { status, body } = await json(await app.get("/api/health"));
     assert.equal(status, 200);
-    assert.equal(body.version, "0.1.0");
+    assert.equal(body.version, pkg.version);
     assert.equal(body.clickhouse.ok, true);
     assert.equal(typeof body.clickhouse.latencyMs, "number");
     assert.equal(body.ai.enabled, false);
@@ -102,6 +103,18 @@ describe("repository", () => {
     assert.equal((await json(await app.get(base + "/flow"))).body.points[0].prs_merged, 130);
     assert.deepEqual((await json(await app.get(base + "/heatmap"))).body.cells[0], [15, 0, 420], "Monday is row 0");
     assert.equal((await json(await app.get(base + "/contributors"))).body.contributors[0].login, KNOWN_DEV);
+  });
+
+  test("merged pull requests are counted in both of the source's formats", async () => {
+    await app.get(base + "/flow");
+    await app.get(base);
+    for (const sql of mock.requests.filter((r) => r.sql.includes("prs_merged")).map((r) => r.sql)) {
+      assert.match(
+        sql,
+        /action = 'merged' OR \(action = 'closed' AND \(merged = 1 OR merged_at > toDateTime\(86400\)\)\)/
+      );
+    }
+    assert.ok(mock.requests.some((r) => r.sql.includes("prs_merged")));
   });
 
   test("the summary is generated from the repository's metrics", async () => {

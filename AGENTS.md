@@ -23,7 +23,7 @@ npm run docs           regenerate FEATURE_MAP.md after editing web/js/features.j
 
 - Never build SQL from input. Catalog queries in `server/queries.js` use ClickHouse parameters: `{repo:String}` in the SQL, the value in the params object. `tests/integration/security.test.js` fails otherwise.
 - Every time window ends at `dataEnd()`, never `now()` or `today()` (ADR 0003).
-- Merged pull requests: `action = 'closed' AND (merged = 1 OR merged_at > toDateTime(86400))`. The `merged` flag alone is empty after 2024.
+- Merged pull requests: use `MERGED_PR` from `server/queries.js`. The source changed how merges are recorded in 2025; see [docs/data-notes.md](docs/data-notes.md) before using any pull request or push field.
 - Exclude automation accounts when ranking people (`BOT_FILTER`).
 - Filter on `event_type` first and bound time ranges: the table has 11 billion rows.
 - A new catalog query needs a fixture in `tests/helpers/mock-clickhouse.js`.
