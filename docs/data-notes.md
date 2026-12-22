@@ -93,3 +93,7 @@ A month is marked when at least 30 accounts were sampled, 25% or more are single
 | Two repositories in their burst months | 983 and 2,954 | 84% and 55% |
 
 A high share does not prove that stars were bought. Lists for beginners and products that ask their users for a star also bring in people who never use GitHub again. The page says so, and never calls a star fake.
+
+## Renamed repositories
+
+GH Archive records the name a repository had at the time. After a rename or a move to another owner, earlier events stay under the old name, so the history under the new name starts at the rename: `vuejs/core` begins in January 2022 (it was `vuejs/vue-next`) and `microsoft/vscode` in May 2019 (it was `Microsoft/vscode`). Totals miss the earlier part. The comparison by age and the ranking among similar repositories take the first star under the current name as the start, and the pages say so.

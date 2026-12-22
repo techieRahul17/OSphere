@@ -1,4 +1,5 @@
 // OSphere single-page app: hash router, views and command palette.
+import { alignByAge } from "./chartplan.js";
 import {
   $,
   $$,
@@ -651,6 +652,7 @@ function compare(qs) {
     .filter(Boolean)
     .slice(0, 4);
   if (!qs.has("repos")) repos = ["facebook/react", "vuejs/vue", "sveltejs/svelte"];
+  let byAge = qs.get("align") === "age";
 
   view.innerHTML = `
     <div class="page-head"><div><h1>Compare repositories</h1><p class="lede">Star histories and key totals for up to four repositories.</p></div></div>
@@ -664,8 +666,45 @@ function compare(qs) {
     <div class="mt">${panel("race", "Total stars over time", "Cumulative, by month", `<div class="chart tall"></div>`)}</div>
     <div class="mt">${panel("scorecard", "Scorecard", "The highest value in each row is marked", loading(220))}</div>`;
 
+  $("#race-tools").innerHTML =
+    `<div class="segmented" role="group" aria-label="Start of each line"><button type="button" data-age="false">By date</button><button type="button" data-age="true">By age</button></div>`;
+  const address = () => {
+    setAddress("#/compare?repos=" + repos.map(encodeURIComponent).join(",") + (byAge ? "&align=age" : ""));
+    $$("#race-tools button").forEach((b) =>
+      b.setAttribute("aria-pressed", String((b.dataset.age === "true") === byAge))
+    );
+    $("#race-note").textContent = byAge ? "Cumulative, from each repository's first month" : "Cumulative, by month";
+  };
+  let latest = null;
+  const drawRace = () => {
+    const d = latest;
+    disposeAll();
+    $("#race").innerHTML = `<div class="chart tall"></div>`;
+    if (!byAge)
+      return lineChart($("#race .chart"), {
+        endLabels: true,
+        x: d.months.map((m) => m.slice(0, 7)),
+        series: d.series.map((s) => ({ name: s.repo, data: s.cumulative })),
+      });
+    const aligned = alignByAge(d.months, d.series);
+    lineChart($("#race .chart"), { x: aligned.x, series: aligned.series.map((s) => ({ name: s.repo, data: s.data })) });
+    const starts = aligned.series.filter((s) => s.from).map((s) => `${s.repo} in ${s.from.slice(0, 7)}`);
+    $("#race").insertAdjacentHTML(
+      "beforeend",
+      `<p class="caveat">Month 1 is the first month with a star under the current name: ${esc(starts.join(", "))}. A repository that was renamed or moved starts at that point, with its earlier stars missing.</p>`
+    );
+  };
+  $$("#race-tools button").forEach((b) =>
+    b.addEventListener("click", () => {
+      byAge = b.dataset.age === "true";
+      address();
+      if (latest) drawRace();
+    })
+  );
+
   const update = () => {
-    setAddress("#/compare?repos=" + repos.map(encodeURIComponent).join(","));
+    latest = null;
+    address();
     $("#picked").innerHTML = repos
       .map(
         (r, i) =>
@@ -690,11 +729,8 @@ function compare(qs) {
       "#race",
       api("/compare?repos=" + repos.map(encodeURIComponent).join(",")),
       (d) => {
-        lineChart($("#race .chart"), {
-          endLabels: true,
-          x: d.months.map((m) => m.slice(0, 7)),
-          series: d.series.map((s) => ({ name: s.repo, data: s.cumulative })),
-        });
+        latest = d;
+        drawRace();
         const rows = [
           ["Total stars", "stars"],
           ["Stars in the last 30 days", "stars_30d"],

@@ -108,3 +108,27 @@ export function durationAxis(hours) {
 
 /** Position of a duration on that axis; null stays a gap in the line. */
 export const durationAt = (hours) => (hours === null ? null : Math.log10(Math.max(hours, TICKS[0][0])));
+
+/**
+ * Moves cumulative series so that each starts in its own first month with a star. `months` holds first days of
+ * months and may skip some; a skipped month repeats the total before it. Shorter histories end with null.
+ */
+export function alignByAge(months, series) {
+  const index = (month) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
+  const aligned = series.map(({ repo, cumulative }) => {
+    const start = cumulative.findIndex((v) => v > 0);
+    if (start < 0) return { repo, from: null, data: [] };
+    const data = [];
+    for (let i = start; i < months.length; i++) {
+      const age = index(months[i]) - index(months[start]);
+      while (data.length < age) data.push(data.at(-1));
+      data.push(cumulative[i]);
+    }
+    return { repo, from: months[start], data };
+  });
+  const length = Math.max(0, ...aligned.map((s) => s.data.length));
+  return {
+    x: Array.from({ length }, (_, i) => `Month ${i + 1}`),
+    series: aligned.map((s) => ({ ...s, data: [...s.data, ...Array(length - s.data.length).fill(null)] })),
+  };
+}

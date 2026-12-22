@@ -7,6 +7,7 @@ import {
   describeChart,
   durationAt,
   durationAxis,
+  alignByAge,
 } from "../../web/js/chartplan.js";
 
 const meta = (...pairs) => pairs.map(([name, type]) => ({ name, type }));
@@ -120,4 +121,17 @@ test("the duration axis encloses the data between round ticks", () => {
   assert.ok(min <= durationAt(5) && durationAt(200) <= max);
   assert.equal(durationAt(null), null);
   assert.ok(Number.isFinite(durationAt(0)));
+});
+
+test("aligning by age starts every series at its first star and keeps calendar gaps", () => {
+  const months = ["2024-11-01", "2024-12-01", "2025-02-01", "2025-03-01"]; // January has no stars anywhere
+  const { x, series } = alignByAge(months, [
+    { repo: "a/old", cumulative: [5, 8, 9, 12] },
+    { repo: "b/new", cumulative: [0, 0, 3, 7] },
+    { repo: "c/none", cumulative: [0, 0, 0, 0] },
+  ]);
+  assert.deepEqual(x, ["Month 1", "Month 2", "Month 3", "Month 4", "Month 5"]);
+  assert.deepEqual(series[0], { repo: "a/old", from: "2024-11-01", data: [5, 8, 8, 9, 12] });
+  assert.deepEqual(series[1], { repo: "b/new", from: "2025-02-01", data: [3, 7, null, null, null] });
+  assert.equal(series[2].from, null);
 });

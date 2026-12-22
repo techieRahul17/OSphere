@@ -6,6 +6,7 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Added
 
+- The comparison can line repositories up by age, so a young project can be compared with the first months of an older one.
 - Repository pages show releases: how often they come, and the pull requests merged between them. `GET /api/repo/{owner}/{name}/releases` serves the same.
 
 ## [0.3.0-beta.1] - 2026-12-23

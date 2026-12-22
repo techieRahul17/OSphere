@@ -310,3 +310,18 @@ test("the repository page lists releases with the work between them", async ({ p
   await expect(panel.getByRole("row", { name: /v19\.0\.3, v19\.1\.4, v19\.2\.2 and 2 more/ })).toContainText("6");
   await expect(panel).not.toContainText("rc.1");
 });
+
+test("the comparison can start every repository at its first month, and the address keeps the choice", async ({
+  page,
+}) => {
+  await page.goto("/#/compare?repos=facebook/react,vuejs/core");
+  await expect(page.locator("#race canvas")).toBeVisible();
+  await page.getByRole("button", { name: "By age" }).click();
+  await expect(page.locator("#race .caveat")).toContainText("Month 1 is the first month with a star");
+  await expect(page).toHaveURL(/align=age/);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "By age" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "By date" }).click();
+  await expect(page.locator("#race .caveat")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/align/);
+});
