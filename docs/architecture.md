@@ -43,7 +43,7 @@ OSphere is one Node.js process that serves a static single-page app and a JSON A
 | `web/js/features.js`                                                           | Feature map and release plan; source for the Roadmap page and FEATURE_MAP.md.                                                                                                                   |
 | `ingest/`                                                                      | GH Archive loader for an owned cluster: hour addressing, event transform, ClickHouse writer, exactly-once loading with a load log ([ingest.md](ingest.md)).                                     |
 | `scripts/ingest.js`                                                            | Command line for the loader: `load`, `latest`, `gaps`.                                                                                                                                          |
-| `clickhouse/schema.sql`                                                        | Schema for a self-hosted cluster: table, projection, daily rollups, read-only role (version 0.2).                                                                                               |
+| `clickhouse/schema.sql`                                                        | Schema for a self-hosted cluster: table, projection, daily rollups, read-only role.                                                                                                             |
 | `contracts/openapi.json`                                                       | The published API contract.                                                                                                                                                                     |
 
 ## Request flow

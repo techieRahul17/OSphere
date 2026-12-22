@@ -48,7 +48,7 @@ From 2025-10-09, pull request and push events carry only identifiers. These colu
 | `PullRequestEvent` | `title`, `labels`, `state`, `comments`, `review_comments`, `commits`, `additions`, `deletions`, `changed_files`, `merged_at`, `merged_by` |
 | `PushEvent`        | `push_size`, `push_distinct_size`                                                                                                         |
 
-Issue events, issue comments, reviews, releases and stars still carry their full payloads. OSphere does not show pull request titles or push sizes, so no page is affected; questions to the assistant that rely on these columns will return zero for recent periods. Restoring them needs the GitHub API, planned as metadata enrichment in version 0.2.
+Issue events, issue comments, reviews, releases and stars still carry their full payloads. OSphere does not show pull request titles or push sizes, so no page is affected; questions to the assistant that rely on these columns will return zero for recent periods. Restoring them needs the GitHub API, planned for version 0.5.
 
 ## Missing pull request events from mid-2025
 
@@ -74,7 +74,7 @@ GitHub's public event feed, and so GH Archive, carries far less from March 2026.
 
 From March 2026 the feed is dominated by pushes and samples stars, forks and pull requests much more thinly; from October 2026 every type is thin. Counts after February 2026 are therefore not comparable with earlier ones, which is why every window ends at `OSPHERE_DATA_END`, 2026-03-01 by default ([ADR 0003](adr/0003-fixed-data-end.md)). Measured on the hours 2026-02-10 15:00, 2026-04-15 15:00 and 2026-11-15 15:00 UTC.
 
-Restoring complete counts for recent periods needs a different source, such as the GitHub API for the repositories OSphere tracks. This is now part of the enrichment phase of version 0.2.
+Restoring complete counts for recent periods needs a different source, such as the GitHub API for the repositories OSphere tracks. This is planned for version 0.5.
 
 ## Automation accounts
 

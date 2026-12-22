@@ -988,7 +988,7 @@ function sqlPage(qs) {
 
 // Data coverage ----------------------------------------------------------------
 
-const HEALTH_DOCS_URL = "https://github.com/techieRahul17/osphere/blob/develop/docs/health-score.md";
+const HEALTH_DOCS_URL = "https://github.com/techieRahul17/osphere/blob/main/docs/health-score.md";
 const DATA_NOTES_URL = "https://github.com/techieRahul17/osphere/blob/main/docs/data-notes.md";
 const day = (d) => date(`${d} 00:00:00`);
 const shiftDay = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -1083,7 +1083,7 @@ function roadmap() {
     <div class="versions">${VERSIONS.map(
       (
         v
-      ) => `<div class="version ${v.status}"><span class="num">${v.id}</span><h3>${esc(v.name)}</h3><span class="state">${v.status === "released" ? `Released as v${v.id}.0` : ({ next: "In progress", waiting: "Waiting for a server" }[v.status] ?? "Planned")}</span>${versionProgress(v.id)}
+      ) => `<div class="version ${v.status}"><span class="num">${v.id}</span><h3>${esc(v.name)}</h3><span class="state">${v.status === "released" ? `Released as v${v.id}.0` : v.status === "next" ? "In progress" : "Planned"}</span>${versionProgress(v.id)}
         <ol>${v.phases.map((p) => `<li>${esc(p.name)}</li>`).join("")}</ol></div>`
     ).join("")}</div>
     <section class="panel">

@@ -13,5 +13,6 @@ Each record captures one decision: the context, what was decided, and what follo
 | [0007](0007-exactly-once-hourly-ingest.md) | Load GH Archive hour by hour, tracked in a load log                            | Accepted |
 | [0008](0008-rollups-behind-a-switch.md)    | Read from rollups behind a switch, with raw data as the reference              | Accepted |
 | [0009](0009-health-score.md)               | A relative health score with equal weights                                     | Accepted |
+| [0010](0010-server-checks-after-0-3.md)    | Release 0.3 before the data platform is proven in production                   | Accepted |
 
 To add one, copy the structure of an existing record, number it sequentially, and link it here.

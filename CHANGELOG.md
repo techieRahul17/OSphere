@@ -4,6 +4,42 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+Repository intelligence: how healthy a project is, how fast it responds, and who carries it. This is the first final release since 0.1.1, and it includes the work previewed as 0.2.
+
+The tools for running OSphere on your own ClickHouse cluster (loader, rollups, coverage monitor) are included. They are tested on a real server in CI but have not run in production yet, and rollups are off by default. The site reads the public dataset, up to 28 February 2026.
+
+### Added
+
+- Health score from 0 to 100 with every input and the query behind it. The formula, scales and limits are in `docs/health-score.md`.
+- Time to first review and time to merge, per month, with the sample they rest on.
+- Bus factor: how few people opened half of the merged pull requests, and who they are.
+- Star authenticity: the share of stars from accounts that did nothing else, next to the share across GitHub.
+- Releases and the pull requests merged between them.
+- Rank among the 300 repositories nearest in stars and age.
+- Comparison by age, from each repository's first month.
+- Description, language, license, topics and current star count from GitHub.
+- Data page: weekly coverage of the source with its known changes marked.
+- Explore shows the day as a dial; the SQL page lists useful columns.
+- For your own cluster: hourly loader (`npm run ingest`), reads from daily rollups (`OSPHERE_ROLLUPS=on`) and a coverage monitor.
+
+### Changed
+
+- Refreshed interface, with navigation at the bottom of the screen on phones and text alternatives for every chart.
+- Pages load about 3.4 times less data.
+
+### Fixed
+
+- Rankings of people no longer include the `Copilot` account.
+- Secondary text meets WCAG AA contrast on every surface.
+- The container image builds again.
+
+### Known limits
+
+- The source has dropped events since mid-2025 and recorded no merges from 9 October to 1 December 2025. Figures state their sample. See `docs/data-notes.md`.
+- A renamed repository starts at its rename.
+
 ## [0.3.0-rc.1] - 2026-12-23
 
 Release candidate for version 0.3: releases and the work between them, comparison by age, and rank among similar repositories. The project owner has reviewed the health score formula. Version 0.2 still waits for a production cluster (docs/roadmap.md).
@@ -114,7 +150,8 @@ The first release: analytics for public GitHub activity on ClickHouse, with the 
 - Analytics windows end on 1 March 2026 because the public dataset's coverage drops after that date. See [ADR 0003](docs/adr/0003-fixed-data-end.md).
 - Merged pull requests are detected with `merged_at`, because the public dataset stopped filling the `merged` flag in 2024.
 
-[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.3.0-rc.1...develop
+[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.3.0...develop
+[0.3.0]: https://github.com/techieRahul17/osphere/compare/v0.1.1...v0.3.0
 [0.3.0-rc.1]: https://github.com/techieRahul17/osphere/compare/v0.3.0-beta.1...v0.3.0-rc.1
 [0.3.0-beta.1]: https://github.com/techieRahul17/osphere/compare/v0.3.0-alpha.1...v0.3.0-beta.1
 [0.3.0-alpha.1]: https://github.com/techieRahul17/osphere/compare/v0.2.0-beta.1...v0.3.0-alpha.1

@@ -114,35 +114,35 @@ export const PILLARS = [
         name: "Pull request lifecycle",
         release: "0.3",
         priority: "P0",
-        status: "planned",
+        status: "live",
         desc: "Time to first review and time to merge, as medians and 90th percentiles per month.",
       },
       {
         name: "Bus factor",
         release: "0.3",
         priority: "P0",
-        status: "planned",
+        status: "live",
         desc: "Share of merged work held by the top 1, 3 and 5 contributors, with a trend line.",
       },
       {
         name: "Health score",
         release: "0.3",
         priority: "P0",
-        status: "planned",
+        status: "live",
         desc: "A documented 0-100 score combining responsiveness, merge rate, contributor growth, bus factor and release cadence. Every input is shown.",
       },
       {
         name: "Star authenticity check",
         release: "0.3",
         priority: "P1",
-        status: "planned",
+        status: "live",
         desc: "Detects star bursts dominated by new or single-purpose accounts and reports the affected share.",
       },
       {
         name: "Release cadence",
         release: "0.3",
         priority: "P1",
-        status: "planned",
+        status: "live",
         desc: "Release timeline with the activity between releases.",
       },
       {
@@ -205,14 +205,14 @@ export const PILLARS = [
         name: "Aligned timelines",
         release: "0.3",
         priority: "P1",
-        status: "planned",
+        status: "live",
         desc: "Compare repositories from their first day instead of by calendar date.",
       },
       {
         name: "Ecosystem percentiles",
         release: "0.3",
         priority: "P2",
-        status: "planned",
+        status: "live",
         desc: "Where a repository ranks against peers of similar age and size on every metric.",
       },
     ],
@@ -413,31 +413,38 @@ export const PILLARS = [
       },
       {
         name: "Self-hosted cluster and hourly ingest",
-        release: "0.2",
+        release: "0.5",
         priority: "P0",
         status: "planned",
         desc: "Own ClickHouse cluster loading every GH Archive hour, with gap detection and replay.",
       },
       {
         name: "Materialized rollups",
-        release: "0.2",
+        release: "0.5",
         priority: "P0",
         status: "planned",
         desc: "Daily per-repository and per-developer rollups kept current by materialized views (DDL in clickhouse/schema.sql).",
       },
       {
         name: "Coverage monitor",
-        release: "0.2",
+        release: "0.5",
         priority: "P0",
         status: "planned",
         desc: "Daily check of event volume per type against a 28-day baseline; alerts when coverage drops.",
       },
       {
-        name: "GitHub metadata enrichment",
-        release: "0.2",
+        name: "GitHub repository facts",
+        release: "0.3",
+        priority: "P1",
+        status: "live",
+        desc: "Description, language, topics, license and current star count from the GitHub API on repository pages.",
+      },
+      {
+        name: "Recent totals for tracked repositories",
+        release: "0.5",
         priority: "P1",
         status: "planned",
-        desc: "Language, topics, license and owner type from the GitHub API, refreshed weekly; star, pull request and issue totals for tracked repositories, because the public event feed has been sampled thinly since March 2026.",
+        desc: "Star, pull request and issue totals from the GitHub API, refreshed weekly, because the public event feed has been sampled thinly since March 2026.",
       },
       {
         name: "Streaming ingest",
@@ -546,44 +553,9 @@ export const VERSIONS = [
     exit: ["All P0 features live", "CI green on Node 22 and 24", "Line coverage at or above 80% for server code"],
   },
   {
-    id: "0.2",
-    name: "Data platform",
-    status: "waiting", // built up to phase 2; the rest needs a production cluster
-    goal: "Own the data: remove the dependency on the public playground and its coverage gaps.",
-    phases: [
-      {
-        name: "Cluster and ingest",
-        items: [
-          "Provision ClickHouse with clickhouse/schema.sql",
-          "Hourly GH Archive loader with gap detection and replay",
-        ],
-      },
-      {
-        name: "Rollups and cutover",
-        items: [
-          "Materialized daily rollups",
-          "Move trending, compare and star history to rollups",
-          "Coverage monitor and alerts",
-        ],
-      },
-      {
-        name: "Enrichment",
-        items: [
-          "GitHub metadata enrichment",
-          "Full backfill; the data end advances only over periods with complete coverage",
-        ],
-      },
-    ],
-    exit: [
-      "Data lag under 2 hours for 30 consecutive days",
-      "p95 under 800 ms on rollup endpoints",
-      "No unalerted ingest gap",
-    ],
-  },
-  {
     id: "0.3",
     name: "Repository intelligence",
-    status: "next",
+    status: "released",
     goal: "Answer the questions maintainers and adopters actually ask about project health.",
     phases: [
       { name: "Lifecycle metrics", items: ["Pull request lifecycle", "Bus factor"] },
@@ -595,7 +567,7 @@ export const VERSIONS = [
   {
     id: "0.4",
     name: "Assistant",
-    status: "planned",
+    status: "next",
     goal: "Make natural-language answers measurably correct before making them more capable.",
     phases: [
       { name: "Measurement", items: ["Accuracy evaluation suite in CI", "Self-correcting queries"] },
@@ -608,16 +580,29 @@ export const VERSIONS = [
     id: "0.5",
     name: "Discovery and community",
     status: "planned",
-    goal: "Surface what is worth attention, not just what is already popular.",
+    goal: "Run on our own complete data, and surface what is worth attention, not just what is already popular.",
     phases: [
-      { name: "Signals", items: ["Breakout detector", "Hidden gems"] },
+      {
+        name: "Own data and signals",
+        items: [
+          "Production cluster with hourly loads and full backfill",
+          "Rollups and coverage monitor proven in production",
+          "Breakout detector",
+          "Hidden gems",
+        ],
+      },
       { name: "Curation", items: ["Curated collections", "Language and topic trends"] },
       {
         name: "People",
         items: ["Collaboration network", "Year in review", "Social cards", "Contributor organizations"],
       },
     ],
-    exit: ["Breakout precision above 80% on a labelled sample"],
+    exit: [
+      "Data lag under 2 hours for 30 consecutive days",
+      "p95 under 800 ms on rollup endpoints",
+      "No unalerted ingest gap",
+      "Breakout precision above 80% on a labelled sample",
+    ],
   },
   {
     id: "0.6",

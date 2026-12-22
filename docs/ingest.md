@@ -1,6 +1,6 @@
 # Loading GH Archive
 
-The loader fills your own ClickHouse cluster with GitHub events from [GH Archive](https://www.gharchive.org), one archive hour at a time. It is part of version 0.2 (phase 1, "Cluster and ingest"). The public deployment keeps reading the ClickHouse playground until the cutover in phase 2.
+The loader fills your own ClickHouse cluster with GitHub events from [GH Archive](https://www.gharchive.org), one archive hour at a time. It shipped with version 0.3.0 and is tested on a real ClickHouse in CI; running it in production is planned for version 0.5. The public deployment keeps reading the ClickHouse playground until the cutover in phase 2.
 
 ## How it works
 

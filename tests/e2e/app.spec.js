@@ -160,13 +160,13 @@ test("compare starts with three repositories and validates additions", async ({ 
 
 test("the roadmap lists versions and filters features", async ({ page }) => {
   await page.goto("/#/roadmap");
-  await expect(page.locator(".version")).toHaveCount(8);
-  await expect(page.locator(".version.released .num")).toHaveText("0.1");
+  await expect(page.locator(".version")).toHaveCount(7);
+  await expect(page.locator(".version.released .num")).toHaveText(["0.1", "0.3"]);
   await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Live" }).click();
   const badges = page.locator("#feature-table .badge");
   await expect(badges.first()).toHaveText("Live");
   expect(await badges.filter({ hasText: "Planned" }).count()).toBe(0);
-  await page.locator("#release-filter").selectOption("0.2");
+  await page.locator("#release-filter").selectOption("0.4");
   await expect(page.locator("#feature-table")).toContainText("No features match");
 });
 
