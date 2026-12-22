@@ -6,6 +6,7 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Added
 
+- Repository pages show the bus factor: how few people opened half of the merged pull requests, the share of the top 1, 3 and 5 over two years, and who they are. `GET /api/repo/{owner}/{name}/bus-factor` serves the same.
 - Repository pages show the time to first review and the time to merge: median and 90th percentile per month, with the number of pull requests they rest on. `GET /api/repo/{owner}/{name}/lifecycle` serves the same.
 - Repository pages show the description, language, license, topics and current star count from GitHub, and the new address of a repository that moved. `GET /api/repo/{owner}/{name}/metadata` serves the same. Set `OSPHERE_GITHUB_TOKEN` for more than 60 lookups an hour, or `OSPHERE_GITHUB=off` to disable it.
 

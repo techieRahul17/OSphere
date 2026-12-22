@@ -1022,6 +1022,17 @@ tbody tr:last-child td {
     gap: 4px;
   }
 }
+.cols-share {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 20px 32px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .cols-share {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .headline {
   margin: 0 0 12px;
   color: var(--text-2);
@@ -1400,5 +1411,12 @@ td.lead::before {
   }
   .figure .value {
     font-size: 28px;
+  }
+}
+
+/* People tables scroll sideways on phones; a name cut to two letters would make the row useless. */
+@media (max-width: 720px) {
+  td .who .name {
+    min-width: 104px;
   }
 }

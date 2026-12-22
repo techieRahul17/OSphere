@@ -111,6 +111,17 @@ export function lifecycleSample(year, kind) {
     : `Measured on ${fmt(year.review_sample)} pull requests in 12 months. Reviews by the author or by automation do not count. The source misses some reviews since mid-2025, so recent times can read too long.`;
 }
 
+/** The sentence above the bus factor chart, with the change over a year when both ends are known. */
+export function busFactorHeadline(points) {
+  const now = points.at(-1);
+  if (now.bus_factor === null) return "";
+  const before = points.at(-13)?.bus_factor ?? null;
+  const change =
+    before === null ? "" : before === now.bus_factor ? ", the same as a year earlier" : `, ${before} a year earlier`;
+  const people = now.bus_factor === 1 ? "1 person" : `${fmt(now.bus_factor)} people`;
+  return `<p class="headline"><strong>${people}</strong> opened half of the merged pull requests in 12 months${change}</p>`;
+}
+
 /** The facts line on a repository page, from /api/repo/{owner}/{name}/metadata. Empty when GitHub gave nothing. */
 export function repoFacts({ repo, as_of, metadata: m }) {
   if (!m) return "";

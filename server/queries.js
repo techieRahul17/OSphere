@@ -412,6 +412,61 @@ export async function repoLifecycle(repo) {
   return { repo, end, year: summary("year"), points: months.map((month) => ({ month, ...summary(month) })) };
 }
 
+/** Below this many merged pull requests in 12 months, one more merge would change the answer. */
+export const MIN_BUS_FACTOR_SAMPLE = 20;
+
+/**
+ * How concentrated merged work is. Each month looks back over 12 calendar months: the share of merged pull
+ * requests opened by the top 1, 3 and 5 people, and the bus factor, the fewest people who opened half of them.
+ */
+export async function repoBusFactor(repo) {
+  const end = await dataEnd();
+  const months = monthsBefore(end, 24);
+  const r = await query(
+    `SELECT toString(month) AS window_end, sum(merges) AS merged, count() AS people,
+            arrayReverseSort(groupArray((merges, author))) AS ranked,
+            arrayMap(a -> a.1, ranked) AS counts,
+            arrayFirstIndex(running -> running * 2 >= merged, arrayCumSum(counts)) AS bus_factor,
+            arraySum(arraySlice(counts, 1, 1)) AS top1,
+            arraySum(arraySlice(counts, 1, 3)) AS top3,
+            arraySum(arraySlice(counts, 1, 5)) AS top5,
+            arrayMap(a -> a.2, arraySlice(ranked, 1, 5)) AS leaders,
+            arraySlice(counts, 1, 5) AS leader_merges
+     FROM (
+       SELECT arrayJoin(arrayMap(i -> addMonths(toStartOfMonth(merged_time), i), range(12))) AS month,
+              author, count() AS merges
+       FROM (${PULL_REQUESTS})
+       WHERE merged_time ${SEEN} AND author != '' AND ${isPerson("author")}
+       GROUP BY month, author
+     )
+     WHERE month >= {from:Date} AND month <= {to:Date}
+     GROUP BY month ORDER BY month`,
+    { repo, end, from: months[0], to: months.at(-1) }
+  );
+  const rows = new Map(r.data.map((row) => [row.window_end, row]));
+  const points = months.map((month) => {
+    const row = rows.get(month) || {};
+    const merged = n(row.merged);
+    const enough = merged >= MIN_BUS_FACTOR_SAMPLE;
+    const share = (v) => (enough ? Number((n(v) / merged).toFixed(3)) : null);
+    return {
+      month,
+      merged,
+      people: n(row.people),
+      bus_factor: enough ? n(row.bus_factor) : null,
+      top1: share(row.top1),
+      top3: share(row.top3),
+      top5: share(row.top5),
+    };
+  });
+  const now = rows.get(months.at(-1));
+  const leaders =
+    points.at(-1).bus_factor === null
+      ? []
+      : now.leaders.map((login, i) => ({ login, merged: n(now.leader_merges[i]) }));
+  return { repo, end, points, leaders };
+}
+
 export async function compare(repos, { rollups = config.rollups } = {}) {
   const end = await dataEnd();
   const contributors = `uniqIf(actor_login, event_type IN ${CONTRIB_EVENTS}) AS contributors`;

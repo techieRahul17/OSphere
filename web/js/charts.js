@@ -197,6 +197,30 @@ export function durationChart(el, { x, p50, p90, name }) {
   );
 }
 
+/** Shares from 0 to 1 as lines on a fixed 0 to 100% axis; null leaves a gap. */
+export function shareChart(el, { x, series, description }) {
+  const percent = (v) => (v === null || v === undefined ? "not enough data" : `${Math.round(v * 100)}%`);
+  return mount(
+    el,
+    {
+      legend: base.legend,
+      grid: { ...base.grid, right: 28 },
+      tooltip: { ...base.tooltip, valueFormatter: percent },
+      xAxis: axis("category", { data: x, boundaryGap: false }),
+      yAxis: axis("value", { min: 0, max: 1, interval: 0.25, axisLabel: { color: AXIS_TEXT, formatter: percent } }),
+      series: series.map((s) => ({
+        type: "line",
+        name: s.name,
+        data: s.data,
+        symbolSize: 5,
+        showSymbol: false,
+        lineStyle: { width: 2 },
+      })),
+    },
+    description
+  );
+}
+
 /** Shaded periods and labelled lines on the category axis, from chartMarks() in datanotes.js. */
 function markOptions({ areas = [], lines = [] }) {
   const label = { color: AXIS_TEXT, fontSize: 11 };

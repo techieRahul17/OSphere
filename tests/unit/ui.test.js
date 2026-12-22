@@ -17,6 +17,7 @@ import {
   sparkline,
   repoFacts,
   duration,
+  busFactorHeadline,
   lifecycleHeadline,
   lifecycleSample,
   figure,
@@ -167,4 +168,13 @@ test("lifecycle text states its sample and stays empty without a yearly median",
   assert.match(lifecycleHeadline(year, "merge"), /14 hours<\/strong> median .* 90% within 7 days/);
   assert.equal(lifecycleHeadline(year, "review"), "");
   assert.match(lifecycleSample(year, "merge"), /214 of 860 merged pull requests/);
+});
+
+test("the bus factor headline counts people and compares with a year earlier when it can", () => {
+  const points = (before, now) =>
+    Array.from({ length: 24 }, (_, i) => ({ bus_factor: i === 11 ? before : i === 23 ? now : 9 }));
+  assert.match(busFactorHeadline(points(5, 2)), /2 people<\/strong> .* in 12 months, 5 a year earlier/);
+  assert.match(busFactorHeadline(points(1, 1)), /1 person<\/strong> .*, the same as a year earlier/);
+  assert.match(busFactorHeadline(points(null, 3)), /in 12 months<\/p>/);
+  assert.equal(busFactorHeadline(points(5, null)), "");
 });

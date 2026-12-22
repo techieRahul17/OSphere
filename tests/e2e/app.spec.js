@@ -274,3 +274,12 @@ test("the repository page shows review and merge times with the sample behind th
   await expect(merge.getByRole("img")).toHaveAttribute("aria-label", /latest measured median is 7 hours, in 2026-02/);
   await expect(page.locator("#review-time .headline")).toContainText("3.4 hours");
 });
+
+test("the repository page shows how few people the merged work rests on", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const panel = page.locator("#bus-factor");
+  await expect(panel.locator(".headline")).toContainText("2 people opened half of the merged pull requests");
+  await expect(panel.getByRole("img")).toHaveAttribute("aria-label", /top person opened 34%/);
+  await panel.getByRole("link", { name: "gaearon" }).click();
+  await expect(page).toHaveURL(/#\/dev\/gaearon$/);
+});

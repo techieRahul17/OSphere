@@ -111,6 +111,25 @@ describe("repository", () => {
     assert.equal(body.redirect, undefined);
   });
 
+  test("bus factor gives shares, and no figure for months with too few merges", async () => {
+    const { body } = await json(await app.get(base + "/bus-factor"));
+    assert.equal(body.points.length, 24);
+    assert.deepEqual(body.points.at(-1), {
+      month: "2026-02-01",
+      merged: 400,
+      people: 48,
+      bus_factor: 2,
+      top1: 0.335,
+      top3: 0.62,
+      top5: 0.755,
+    });
+    const december = body.points.at(-3);
+    assert.equal(december.merged, 12);
+    assert.equal(december.bus_factor, null);
+    assert.equal(december.top1, null);
+    assert.deepEqual(body.leaders[0], { login: "gaearon", merged: 134 });
+  });
+
   test("lifecycle keeps every month, and hides medians of small samples", async () => {
     const { body } = await json(await app.get(base + "/lifecycle"));
     assert.equal(body.points.length, 24);

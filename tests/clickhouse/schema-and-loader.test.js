@@ -165,6 +165,7 @@ test("every catalog query runs on the owned schema", { skip }, async () => {
       "/api/repo/example/app/flow",
       "/api/repo/example/app/heatmap",
       "/api/repo/example/app/lifecycle",
+      "/api/repo/example/app/bus-factor",
       "/api/repo/example/app/contributors",
       "/api/developer/ana-dev",
       "/api/compare?repos=example/app,example/other",
@@ -228,4 +229,46 @@ test("the lifecycle measures known timelines exactly", { skip }, async () => {
     review_p90_hours: 5,
   });
   assert.deepEqual(year, january);
+});
+
+test("the bus factor counts merged pull requests per person over 12 months", { skip }, async () => {
+  const { repoBusFactor } = await import("../../server/queries.js");
+  // January 2026: ana 10, ben 6, cy 4, dee 4, automation 30. March 2025 is the first month inside the window
+  // that ends in February 2026; February 2025 is outside it.
+  const plan = [
+    ["ana", 10, "2026-01-10"],
+    ["ben", 6, "2026-01-10"],
+    ["cy", 4, "2025-03-10"],
+    ["dee", 4, "2025-02-10"],
+    ["Copilot", 30, "2026-01-10"],
+  ];
+  let number = 0;
+  const events = plan.flatMap(([login, count, day]) =>
+    Array.from({ length: count }, () => {
+      number++;
+      return [
+        [`${day} 08:00:00`, "PullRequestEvent", "opened", number, login],
+        [`${day} 09:00:00`, "PullRequestEvent", "merged", number, "merger"],
+      ];
+    }).flat()
+  );
+  await addEvents("example/team", events);
+  const { points, leaders } = await repoBusFactor("example/team");
+  assert.deepEqual(points.at(-1), {
+    month: "2026-02-01",
+    merged: 20,
+    people: 3,
+    bus_factor: 1,
+    top1: 0.5,
+    top3: 1,
+    top5: 1,
+  });
+  assert.deepEqual(leaders, [
+    { login: "ana", merged: 10 },
+    { login: "ben", merged: 6 },
+    { login: "cy", merged: 4 },
+  ]);
+  const january = points.at(-2); // looks back to February 2025, so dee counts too
+  assert.equal(january.merged, 24);
+  assert.equal(january.bus_factor, 2);
 });

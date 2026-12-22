@@ -16,6 +16,7 @@ import {
   installAvatarFallback,
   repoName,
   repoFacts,
+  busFactorHeadline,
   lifecycleHeadline,
   lifecycleSample,
   sparkline,
@@ -31,6 +32,7 @@ import {
   lineChart,
   barChart,
   durationChart,
+  shareChart,
   starHistory,
   heatmap,
   donut,
@@ -335,6 +337,7 @@ async function repository(owner, name) {
       ${panel("review-time", "Time to first review", "From opening to the first review by another person", loading(300))}
       ${panel("merge-time", "Time to merge", "From opening to merge", loading(300))}
     </div>
+    <div class="mt">${panel("bus-factor", "Bus factor", "How much of the merged work rests on a few people. Each month looks back over 12 months", loading(300))}</div>
     <div class="mt">${panel("contributors", "Top contributors", "Last 12 months, automation accounts excluded", loading(300))}</div>`;
 
   let o;
@@ -404,6 +407,36 @@ async function repository(owner, name) {
       });
       const caveat = mergeGapNote(d.points.map((p) => p.month));
       if (caveat) $("#flow").insertAdjacentHTML("beforeend", `<p class="caveat">${esc(caveat)}</p>`);
+    },
+    t
+  );
+  fill(
+    "#bus-factor",
+    api(base + "/bus-factor"),
+    (d) => {
+      const now = d.points.at(-1);
+      if (now.bus_factor === null)
+        return ($("#bus-factor").innerHTML =
+          `<p class="empty">Fewer than 20 merged pull requests by known people in 12 months. Work pushed without a pull request is not counted.</p>`);
+      const share = (v) => `${Math.round(v * 100)}%`;
+      $("#bus-factor").innerHTML = `${busFactorHeadline(d.points)}
+        <div class="cols-share"><div class="chart"></div>
+        <table><thead><tr><th scope="col">Person</th><th scope="col" class="num">Merged</th><th scope="col" class="num">Share</th></tr></thead><tbody>${d.leaders
+          .map(
+            (l) =>
+              `<tr><td><a href="${devHref(l.login)}" class="who">${avatar(l.login, "round")}<span class="name">${esc(l.login)}</span></a></td><td class="num">${fmt(l.merged)}</td><td class="num">${share(l.merged / now.merged)}</td></tr>`
+          )
+          .join("")}</tbody></table></div>
+        <p class="caveat">Based on ${fmt(now.merged)} merged pull requests by ${fmt(now.people)} people whose opening is in the source. Automation is excluded, and work pushed without a pull request is not counted.</p>`;
+      shareChart($("#bus-factor .chart"), {
+        x: d.points.map((p) => p.month.slice(0, 7)),
+        series: [
+          { name: "Top person", data: d.points.map((p) => p.top1) },
+          { name: "Top 3", data: d.points.map((p) => p.top3) },
+          { name: "Top 5", data: d.points.map((p) => p.top5) },
+        ],
+        description: `Share of merged pull requests by the most active people. In ${now.month.slice(0, 7)} the top person opened ${share(now.top1)}, the top 3 ${share(now.top3)} and the top 5 ${share(now.top5)}.`,
+      });
     },
     t
   );

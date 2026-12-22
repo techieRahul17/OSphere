@@ -94,6 +94,14 @@ function fixtures(sql, p) {
     ];
   if (has("ORDER BY prs * 3")) return [{ login: KNOWN_DEV, prs: 40, pushes: 12, reviews: 300, comments: 220 }];
 
+  if (has("AS bus_factor"))
+    return p.repo === KNOWN_REPO
+      ? [
+          { window_end: "2025-12-01", merged: 12, people: 3, bus_factor: 1, top1: 8, top3: 12, top5: 12 },
+          { window_end: "2026-01-01", merged: 500, people: 50, bus_factor: 3, top1: 150, top3: 260, top5: 350 },
+          { window_end: "2026-02-01", merged: 400, people: 48, bus_factor: 2, top1: 134, top3: 248, top5: 302 },
+        ].map((row) => ({ ...row, leaders: [KNOWN_DEV, "ana-dev"], leader_merges: [134, 80] }))
+      : [];
   if (has("GROUP BY kind, bucket")) {
     if (p.repo !== KNOWN_REPO) return [];
     const row = (kind, bucket, total, sample, p50, p90) => ({ kind, bucket, total, sample, p50, p90 });
