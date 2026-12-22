@@ -1,4 +1,5 @@
 // User journeys through the web app. External avatar requests are blocked, which also exercises the fallback.
+/* global document, innerWidth */
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -226,4 +227,41 @@ test("the data page shows coverage over time and the known source changes", asyn
   await expect(page.locator("#coverage-activity .chart")).toHaveAttribute("aria-label", /^Line chart from 2026-02-16/);
   await expect(page.locator(".source-notes li")).toHaveCount(3);
   await expect(page.locator(".source-notes li").nth(1)).toContainText("9 Oct 2025 to 1 Dec 2025");
+});
+
+test("the day dial can be read with the keyboard and by pointing at an hour", async ({ page }) => {
+  await page.goto("/");
+  const dial = page.getByRole("slider", { name: "Activity by hour of the day" });
+  await expect(dial).toHaveAttribute("aria-valuetext", /^All 24 hours: [\d,]+ events/);
+  await expect(page.locator("#dial-label")).toHaveText("in 24 hours");
+  await dial.press("ArrowLeft");
+  await expect(page.locator("#dial-label")).toHaveText("23:00 to 00:00 UTC");
+  await dial.press("ArrowRight");
+  await expect(dial).toHaveAttribute("aria-valuetext", /^00:00 to 01:00 UTC: /);
+  await dial.press("Escape");
+  await expect(page.locator("#dial-label")).toHaveText("in 24 hours");
+  await page.locator('.dial-hour[data-h="6"] .dial-hit').hover();
+  await expect(page.locator("#dial-label")).toHaveText("06:00 to 07:00 UTC");
+});
+
+test("selecting a column inserts it at the cursor in the SQL editor", async ({ page }) => {
+  await page.goto("/#/sql");
+  const editor = page.locator("#sql");
+  await editor.fill("SELECT ");
+  await page.getByRole("button", { name: /^repo_name/ }).click();
+  await expect(editor).toHaveValue("SELECT repo_name");
+  await expect(editor).toBeFocused();
+});
+
+test("on a phone every page fits the screen and the navigation stays at the bottom", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const hash of ["#/", "#/ask", "#/compare", "#/sql", "#/data", "#/roadmap", "#/repo/facebook/react"]) {
+    await page.goto("/" + hash);
+    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.locator("main .loading")).toHaveCount(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow, `${hash} scrolls sideways`).toBeLessThanOrEqual(0);
+  }
+  const nav = await page.getByRole("navigation", { name: "Main" }).boundingBox();
+  expect(Math.round(nav.y + nav.height)).toBe(812);
 });

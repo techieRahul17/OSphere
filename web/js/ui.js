@@ -78,7 +78,7 @@ export function installAvatarFallback(root = document) {
 
 export function repoName(repo) {
   const [o, n] = String(repo).split("/");
-  return `<span class="who">${avatar(o)}<span class="name"><span class="owner">${esc(o)}/</span>${esc(n)}</span></span>`;
+  return `<span class="who">${avatar(o)}<span class="name"><span class="owner">${esc(o)}/</span><span class="repo">${esc(n)}</span></span></span>`;
 }
 
 /** Inline SVG sparkline. */
@@ -89,7 +89,8 @@ export function sparkline(values, w = 88, h = 26) {
   const d = values
     .map((v, i) => `${i ? "L" : "M"}${(i * step).toFixed(1)},${(h - 2 - (v / max) * (h - 4)).toFixed(1)}`)
     .join("");
-  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="#f2b33d" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  const end = `${((values.length - 1) * step).toFixed(1)},${h}`;
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="spark-area" d="${d}L${end}L0,${h}Z"/><path d="${d}" fill="none" stroke="#f2b33d" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 
 /** One cell of a readout band. */

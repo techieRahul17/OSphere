@@ -76,7 +76,9 @@ test("figure escapes its label and keeps the raw value for counting", () => {
 
 test("sparkline draws one point per value and handles flat or empty input", () => {
   const svg = sparkline([0, 5, 10]);
-  assert.equal((svg.match(/[ML]/g) || []).length, 3);
+  const line = svg.match(/<path d="([^"]+)" fill="none"/)[1];
+  assert.equal(line.match(/[ML]/g).length, 3);
+  assert.ok(svg.includes(`class="spark-area" d="${line}`), "the filled area follows the line");
   assert.doesNotThrow(() => sparkline([0, 0, 0]));
   assert.equal(sparkline([]), "");
   assert.equal(sparkline(undefined), "");

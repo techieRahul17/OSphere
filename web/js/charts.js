@@ -7,7 +7,8 @@ export const SERIES = ["#6ca6e8", "#4cc2b0", "#a595e6", "#e0707c", "#d6a35c", "#
 export const STAR = "#f2b33d";
 
 const AXIS_TEXT = "#8492a2"; // --text-3
-const GRID = "#2a3542";
+const GRID = "#222c38";
+const SURFACE = "#161e28"; // --surface
 const instances = new Set();
 
 const base = {
@@ -18,8 +19,10 @@ const base = {
   grid: { left: 4, right: 12, top: 34, bottom: 4, containLabel: true },
   tooltip: {
     trigger: "axis",
-    backgroundColor: "#1f2834",
-    borderColor: "#394656",
+    backgroundColor: "#1d2733",
+    borderColor: "#37455a",
+    padding: [10, 12],
+    extraCssText: "border-radius:8px;box-shadow:0 12px 32px rgba(5,8,12,.5)",
     textStyle: { color: "#e7ecf2", fontSize: 12.5 },
     axisPointer: { lineStyle: { color: "#394656" }, shadowStyle: { color: "rgba(108,166,232,0.06)" } },
   },
@@ -71,12 +74,15 @@ export function disposeAll() {
 }
 globalThis.addEventListener?.("resize", () => instances.forEach((c) => c.resize()));
 
-export function lineChart(el, { x, series, area = false, stack = false, colors, marks }) {
+export function lineChart(el, { x, series, area = false, stack = false, colors, marks, endLabels = false }) {
+  // Names at the line ends replace the legend where there is room for them.
+  const direct = endLabels && el?.clientWidth >= 720;
   return mount(
     el,
     {
       color: colors || SERIES,
-      legend: { ...base.legend, show: series.length > 1 },
+      legend: { ...base.legend, show: series.length > 1 && !direct },
+      grid: direct ? { ...base.grid, top: 12, right: 150 } : { ...base.grid, right: 28 },
       xAxis: axis("category", { data: x, boundaryGap: false }),
       yAxis: axis("value", { axisLabel: { color: AXIS_TEXT, formatter: shortNumber } }),
       series: series.map((s, i) => ({
@@ -85,7 +91,20 @@ export function lineChart(el, { x, series, area = false, stack = false, colors, 
         data: s.data,
         showSymbol: false,
         stack: stack ? "total" : undefined,
-        lineStyle: { width: 1.8 },
+        lineStyle: { width: 2 },
+        ...(direct
+          ? {
+              endLabel: {
+                show: true,
+                formatter: "{a}",
+                color: "inherit",
+                fontSize: 12.5,
+                width: 138,
+                overflow: "truncate",
+              },
+              labelLayout: { moveOverlap: "shiftY" },
+            }
+          : {}),
         areaStyle: area || stack ? { opacity: stack ? 0.55 : 0.12 } : undefined,
         emphasis: { focus: "series" },
         ...(i === 0 && marks ? markOptions(marks) : {}),
@@ -167,7 +186,7 @@ export function starHistory(el, points) {
           type: "bar",
           name: "New stars per month",
           data: points.map((p) => p.stars),
-          itemStyle: { color: "#394656" },
+          itemStyle: { color: "rgba(242, 179, 61, 0.34)", borderRadius: [2, 2, 0, 0] },
           barMaxWidth: 10,
         },
         {
@@ -176,7 +195,7 @@ export function starHistory(el, points) {
           yAxisIndex: 1,
           data: points.map((p) => p.total),
           showSymbol: false,
-          lineStyle: { width: 2, color: STAR },
+          lineStyle: { width: 2.4, color: STAR },
           itemStyle: { color: STAR },
         },
       ],
@@ -209,9 +228,9 @@ export function heatmap(el, cells) {
         itemHeight: 160,
         itemWidth: 8,
         textStyle: { color: AXIS_TEXT },
-        inRange: { color: ["#1f2834", "#2f4a6b", "#4f86c4", "#9ec3f0"] },
+        inRange: { color: ["#1b2530", "#2b4666", "#4a80bd", "#a3c9f5"] },
       },
-      series: [{ type: "heatmap", data: cells, itemStyle: { borderColor: "#19212b", borderWidth: 2 } }],
+      series: [{ type: "heatmap", data: cells, itemStyle: { borderColor: SURFACE, borderWidth: 3, borderRadius: 4 } }],
     },
     describeChart("heatmap", cells)
   );
@@ -242,7 +261,7 @@ export function donut(el, items) {
           radius: ["55%", "80%"],
           center: ["28%", "50%"],
           label: { show: false },
-          itemStyle: { borderColor: "#19212b", borderWidth: 2 },
+          itemStyle: { borderColor: SURFACE, borderWidth: 3 },
           data: items,
         },
       ],
