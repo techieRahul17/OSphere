@@ -722,6 +722,99 @@ export function releaseIntervals(releases, merges) {
   return { median_days_between: median, releases: all.reverse().slice(0, 10) };
 }
 
+/** Repositories below this many stars are not ranked: millions are alike, and one star changes the place. */
+export const MIN_PEER_STARS = 50;
+const PEER_COUNT = 300;
+const PEER_METRICS = ["stars", "forks", "contributors", "prs", "issues"];
+
+/**
+ * Where a repository ranks among the 300 nearest by stars and age, on the activity of the last 365 days. Twice or
+ * half the stars is as far away as two years of age. Peers have between a quarter and four times the stars.
+ */
+export async function repoPeers(repo) {
+  const end = await dataEnd();
+  const self = await query(
+    `SELECT count() AS own_stars, toString(min(created_at)) AS own_first
+     FROM github_events
+     WHERE event_type = 'WatchEvent' AND repo_name = {repo:String} AND created_at < {end:DateTime}`,
+    { repo, end }
+  );
+  const total = n(self.data[0]?.own_stars);
+  if (total < MIN_PEER_STARS) return { repo, end, stars: total, peers: null, metrics: [] };
+
+  const params = { repo, end, total, first: self.data[0].own_first };
+  const nearest = `
+    SELECT repo_name, count() AS total_stars, min(created_at) AS first_star
+    FROM github_events
+    WHERE event_type = 'WatchEvent' AND created_at < {end:DateTime} AND repo_name != {repo:String}
+    GROUP BY repo_name
+    HAVING total_stars >= {total:UInt32} / 4 AND total_stars <= {total:UInt32} * 4
+    ORDER BY abs(log2(total_stars / {total:UInt32})) + abs(dateDiff('day', first_star, {first:DateTime})) / 730, repo_name
+    LIMIT ${PEER_COUNT}`;
+  const [range, activity] = await Promise.all([
+    query(
+      `SELECT count() AS peer_count, min(total_stars) AS stars_min, max(total_stars) AS stars_max,
+              toYear(min(first_star)) AS year_min, toYear(max(first_star)) AS year_max
+       FROM (${nearest})`,
+      params
+    ),
+    query(
+      `SELECT repo_name AS repo,
+              countIf(event_type = 'WatchEvent') AS stars,
+              countIf(event_type = 'ForkEvent') AS forks,
+              countIf(event_type = 'PullRequestEvent' AND action = 'opened') AS prs,
+              countIf(event_type = 'IssuesEvent' AND action = 'opened') AS issues,
+              uniqIf(actor_login, event_type IN ${CONTRIB_EVENTS} AND ${BOT_FILTER}) AS contributors,
+              'peers' AS source
+       FROM github_events
+       WHERE event_type IN ('WatchEvent', 'ForkEvent', 'PushEvent', 'PullRequestEvent', 'IssuesEvent', 'IssueCommentEvent',
+                            'PullRequestReviewEvent', 'PullRequestReviewCommentEvent')
+         AND created_at >= {end:DateTime} - INTERVAL 365 DAY AND created_at < {end:DateTime}
+         AND (repo_name = {repo:String} OR repo_name IN (SELECT repo_name FROM (${nearest})))
+       GROUP BY repo`,
+      params
+    ),
+  ]);
+  const group = range.data[0];
+  const count = n(group.peer_count);
+  if (!count) return { repo, end, stars: total, peers: null, metrics: [] };
+  const own = activity.data.find((r) => r.repo === repo) || {};
+  const others = activity.data.filter((r) => r.repo !== repo);
+  return {
+    repo,
+    end,
+    stars: total,
+    peers: {
+      count,
+      stars_min: n(group.stars_min),
+      stars_max: n(group.stars_max),
+      year_min: n(group.year_min),
+      year_max: n(group.year_max),
+    },
+    metrics: PEER_METRICS.map((id) => ({
+      id,
+      ...rankAmong(
+        n(own[id]),
+        others.map((r) => n(r[id])),
+        count
+      ),
+    })),
+  };
+}
+
+/** Median of the peers and the share of them below `value`; ties count half. Peers without a row had no activity. */
+export function rankAmong(value, others, count) {
+  const values = [...others, ...Array(Math.max(0, count - others.length)).fill(0)].sort((a, b) => a - b);
+  const below = values.filter((v) => v < value).length;
+  const equal = values.filter((v) => v === value).length;
+  const middle = values.length >> 1;
+  return {
+    value,
+    median: values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2,
+    percentile: Math.round(((below + equal / 2) / values.length) * 100),
+  };
+}
+
 export async function compare(repos, { rollups = config.rollups } = {}) {
   const end = await dataEnd();
   const contributors = `uniqIf(actor_login, event_type IN ${CONTRIB_EVENTS}) AS contributors`;

@@ -325,3 +325,10 @@ test("the comparison can start every repository at its first month, and the addr
   await expect(page.locator("#race .caveat")).toHaveCount(0);
   await expect(page).not.toHaveURL(/align/);
 });
+
+test("the repository page ranks activity among similar repositories", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const panel = page.locator("#peers");
+  await expect(panel.getByRole("row", { name: /New stars/ })).toContainText("75%");
+  await expect(panel.locator(".caveat")).toContainText("80,000 to 400,000 stars, first starred from 2012 to 2016");
+});

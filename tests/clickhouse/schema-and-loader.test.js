@@ -167,6 +167,7 @@ test("every catalog query runs on the owned schema", { skip }, async () => {
       "/api/repo/example/app/lifecycle",
       "/api/repo/example/app/bus-factor",
       "/api/repo/example/app/health",
+      "/api/repo/example/app/peers",
       "/api/repo/example/app/releases",
       "/api/repo/example/app/star-accounts",
       "/api/repo/example/app/contributors",
@@ -380,4 +381,25 @@ test("release tags are told apart from pre-releases", { skip }, async () => {
   const { points, releases } = await repoReleases("example/releases");
   assert.deepEqual(points.at(-2), { month: "2026-01-01", stable_days: 3, prerelease_days: 3 });
   assert.deepEqual(releases.at(-1).tags, ["devtools@2.1.0", "v1.0.0"]);
+});
+
+test("peers are the repositories nearest in stars, without the repository itself", { skip }, async () => {
+  const { repoPeers } = await import("../../server/queries.js");
+  const stars = (repo, count) =>
+    addEvents(
+      repo,
+      Array.from({ length: count }, (_, i) => ["2026-01-10 08:00:00", "WatchEvent", "started", 0, `${repo}-${i}`])
+    );
+  await Promise.all([
+    stars("peer/self", 100),
+    stars("peer/half", 50),
+    stars("peer/double", 200),
+    stars("peer/far", 500),
+  ]);
+  const { peers, metrics } = await repoPeers("peer/self");
+  assert.equal(peers.stars_max, 200);
+  assert.equal(peers.stars_min >= 25, true);
+  const rank = metrics.find((m) => m.id === "stars");
+  assert.equal(rank.value, 100);
+  assert.ok(rank.percentile > 0 && rank.percentile < 100);
 });

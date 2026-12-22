@@ -65,6 +65,21 @@ function fixtures(sql, p) {
       { day: "2025-12-11", merged_that_day: 2 },
       { day: "2026-01-15", merged_that_day: 40 },
     ];
+  if (has("AS own_stars"))
+    return [
+      p.repo === KNOWN_REPO
+        ? { own_stars: 290257, own_first: "2013-05-29 20:59:51" }
+        : { own_stars: 0, own_first: "1970-01-01 00:00:00" },
+    ];
+  if (has("AS peer_count"))
+    return [{ peer_count: 4, stars_min: 80000, stars_max: 400000, year_min: 2012, year_max: 2016 }];
+  if (has("'peers' AS source"))
+    return [
+      { repo: KNOWN_REPO, stars: 5000, forks: 100, prs: 0, issues: 50, contributors: 700 },
+      { repo: "a/a", stars: 4000, forks: 100, prs: 10, issues: 60, contributors: 600 },
+      { repo: "b/b", stars: 6000, forks: 100, prs: 20, issues: 70, contributors: 500 },
+      { repo: "c/c", stars: 1000, forks: 100, prs: 30, issues: 80, contributors: 400 },
+    ]; // the fourth peer had no activity
   if (has("toString(toDate(created_at)) AS d") || has("toString(r.day) AS d"))
     return p.repos.includes("openclaw/openclaw")
       ? DAYS.map((d, i) => ({

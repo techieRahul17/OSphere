@@ -20,6 +20,7 @@ import {
   busFactorHeadline,
   healthMeasure,
   healthPanel,
+  peersPanel,
   releaseHeadline,
   releaseTable,
   starAccountsHeadline,
@@ -279,4 +280,16 @@ test("release texts give the rhythm, the last release and unknown counts", () =>
   assert.match(table, /v2, &lt;b&gt; and 3 more/);
   assert.match(table, /10 Feb 2026/);
   assert.match(table, /Not known/);
+});
+
+test("the peers panel names its group, or says why there is no ranking", () => {
+  const peers = { count: 300, stars_min: 4100, stars_max: 9800, year_min: 2019, year_max: 2022 };
+  const html = peersPanel({ stars: 6000, peers, metrics: [{ id: "prs", value: 1200, median: 40.5, percentile: 97 }] });
+  assert.match(html, /Pull requests opened.*1,200.*41.*97%/s);
+  assert.match(
+    html,
+    /300 repositories nearest in stars and age: 4,100 to 9,800 stars, first starred from 2019 to 2022/
+  );
+  assert.match(peersPanel({ stars: 12, peers: null, metrics: [] }), /starts at 50 stars, and this repository has 12/);
+  assert.match(peersPanel({ stars: 900, peers: null, metrics: [] }), /No repository is close enough/);
 });

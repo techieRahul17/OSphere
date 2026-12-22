@@ -19,6 +19,7 @@ import {
   repoFacts,
   busFactorHeadline,
   healthPanel,
+  peersPanel,
   releaseHeadline,
   releaseTable,
   starAccountsHeadline,
@@ -334,6 +335,7 @@ async function repository(owner, name) {
     <div class="readout" id="repo-figures">${loading(84)}</div>
     <div id="summary-slot"></div>
     ${panel("health", "Health score", "Five measures of how the project works on GitHub, last 12 months", loading(330), "mb")}
+    ${panel("peers", "Among similar repositories", "Activity against repositories with about the same stars and age", loading(290), "mb")}
     ${panel("stars", "Star history", "Monthly new stars and the running total", `<div class="chart tall">${loading(360)}</div>`)}
     <div class="mt">${panel(
       "star-accounts",
@@ -394,6 +396,7 @@ async function repository(owner, name) {
     figure("pull requests", o.prs_opened, { delta: mergeRate === null ? "" : `${mergeRate}% merged` }) +
     figure("issues", o.issues_opened, { delta: closeRate === null ? "" : `${closeRate}% closed` });
 
+  fill("#peers", api(base + "/peers"), (d) => ($("#peers").innerHTML = peersPanel(d)), t);
   fill("#health", api(base + "/health"), (d) => ($("#health").innerHTML = healthPanel(d, HEALTH_DOCS_URL)), t);
   fill(
     "#stars",

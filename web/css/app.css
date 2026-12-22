@@ -1062,7 +1062,7 @@ tbody tr:last-child td {
   gap: 14px;
 }
 .part-score b {
-  min-width: 28px;
+  min-width: 34px;
   font-weight: inherit;
 }
 .part-score .meter {
@@ -1090,6 +1090,9 @@ td.when {
 @media (max-width: 720px) {
   .part-score .meter {
     display: none;
+  }
+  .health th {
+    white-space: normal;
   }
   .health th[scope="row"] {
     white-space: normal;

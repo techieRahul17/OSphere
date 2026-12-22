@@ -164,6 +164,29 @@ export function releaseTable(releases) {
     .join("")}</tbody></table></div>`;
 }
 
+const PEER_NAMES = {
+  stars: "New stars",
+  forks: "New forks",
+  contributors: "Contributors",
+  prs: "Pull requests opened",
+  issues: "Issues opened",
+};
+
+/** The panel that ranks a repository among similar ones. */
+export function peersPanel({ stars, peers, metrics }) {
+  if (!peers)
+    return `<p class="empty">${stars < 50 ? `Ranking starts at 50 stars, and this repository has ${fmt(stars)}.` : "No repository is close enough in stars to compare with."}</p>`;
+  const years =
+    peers.year_min === peers.year_max ? `in ${peers.year_min}` : `from ${peers.year_min} to ${peers.year_max}`;
+  return `<table class="health"><thead><tr><th scope="col">Last 12 months</th><th scope="col" class="num">This repository</th><th scope="col" class="num">Typical</th><th scope="col" class="num">Higher than</th></tr></thead><tbody>${metrics
+    .map(
+      (m) =>
+        `<tr><th scope="row">${PEER_NAMES[m.id]}</th><td class="num">${fmt(m.value)}</td><td class="num">${fmt(Math.round(m.median))}</td><td class="num"><div class="part-score"><div class="meter" aria-hidden="true"><i style="width:${m.percentile}%"></i></div><b>${m.percentile}%</b></div></td></tr>`
+    )
+    .join("")}</tbody></table>
+    <p class="caveat">Compared with the ${fmt(peers.count)} repositories nearest in stars and age: ${fmt(peers.stars_min)} to ${fmt(peers.stars_max)} stars, first starred ${years}. Typical is the median. A renamed repository counts from its rename.</p>`;
+}
+
 const HEALTH_NAMES = {
   review: "Review speed",
   merge_rate: "Merge rate",

@@ -6,6 +6,7 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Added
 
+- Repository pages rank activity among the 300 repositories nearest in stars and age. `GET /api/repo/{owner}/{name}/peers` serves the same.
 - The comparison can line repositories up by age, so a young project can be compared with the first months of an older one.
 - Repository pages show releases: how often they come, and the pull requests merged between them. `GET /api/repo/{owner}/{name}/releases` serves the same.
 

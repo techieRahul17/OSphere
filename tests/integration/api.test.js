@@ -129,6 +129,16 @@ describe("repository", () => {
     );
   });
 
+  test("peers ranks every metric and counts silent peers as zero", async () => {
+    const { body } = await json(await app.get(base + "/peers"));
+    assert.equal(body.peers.count, 4);
+    assert.deepEqual(body.metrics[0], { id: "stars", value: 5000, median: 2500, percentile: 75 });
+    assert.equal(body.metrics.find((m) => m.id === "contributors").percentile, 100);
+    assert.equal(body.metrics.find((m) => m.id === "prs").percentile, 13); // tied with the silent peer
+    const small = await json(await app.get("/api/repo/nobody/nothing/peers"));
+    assert.equal(small.body.peers, null);
+  });
+
   test("health averages the parts that have data and shows its inputs and query", async () => {
     const { body } = await json(await app.get(base + "/health"));
     assert.deepEqual(

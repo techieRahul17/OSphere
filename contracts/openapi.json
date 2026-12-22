@@ -384,6 +384,29 @@
         }
       }
     },
+    "/api/repo/{owner}/{name}/peers": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "repoPeers",
+        "summary": "Rank among the 300 repositories nearest by stars and age, on the activity of the last 365 days.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/RepoPeers"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/repo/{owner}/{name}/metadata": {
       "get": {
         "tags": ["Repository"],
@@ -860,6 +883,16 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/RepoReleases"
+            }
+          }
+        }
+      },
+      "RepoPeers": {
+        "description": "Rank among the 300 repositories nearest by stars and age, on the activity of the last 365 days",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RepoPeers"
             }
           }
         }
@@ -2251,6 +2284,82 @@
                   "type": ["integer", "null"],
                   "minimum": 0,
                   "description": "Null for the oldest release, and when the interval touches the weeks without merge data in 2025."
+                }
+              }
+            }
+          }
+        }
+      },
+      "RepoPeers": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "end", "stars", "peers", "metrics"],
+        "properties": {
+          "repo": {
+            "$ref": "#/components/schemas/RepoName"
+          },
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "stars": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "peers": {
+            "description": "Null below 50 stars, or when no repository is close enough.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["count", "stars_min", "stars_max", "year_min", "year_max"],
+                "properties": {
+                  "count": {
+                    "$ref": "#/components/schemas/Count"
+                  },
+                  "stars_min": {
+                    "$ref": "#/components/schemas/Count"
+                  },
+                  "stars_max": {
+                    "$ref": "#/components/schemas/Count"
+                  },
+                  "year_min": {
+                    "type": "integer",
+                    "minimum": 2011
+                  },
+                  "year_max": {
+                    "type": "integer",
+                    "minimum": 2011
+                  }
+                }
+              }
+            ]
+          },
+          "metrics": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "value", "median", "percentile"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": ["stars", "forks", "contributors", "prs", "issues"]
+                },
+                "value": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "median": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "percentile": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Share of peers with a lower value; ties count half."
                 }
               }
             }
