@@ -416,7 +416,7 @@ h2 {
   pointer-events: none;
 }
 .dial-center .value {
-  font: 600 clamp(26px, 2.6vw, 38px)/1 var(--figures);
+  font: 600 clamp(26px, 2.5vw, 36px)/1 var(--figures);
 }
 .dial-center .label {
   margin-top: 6px;
@@ -788,6 +788,9 @@ tbody tr:last-child td {
 .trending tr:hover .repo {
   color: var(--blue);
 }
+.trending td a {
+  color: var(--text);
+}
 .trending td a:hover {
   text-decoration: none;
 }
@@ -1103,12 +1106,12 @@ td.lead {
   color: var(--text);
   font-weight: 600;
 }
-td.lead::after {
+td.lead::before {
   content: "";
   display: inline-block;
   width: 6px;
   height: 6px;
-  margin-left: 8px;
+  margin-right: 8px;
   border-radius: 50%;
   background: var(--amber);
   vertical-align: middle;

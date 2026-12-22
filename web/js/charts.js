@@ -82,7 +82,7 @@ export function lineChart(el, { x, series, area = false, stack = false, colors, 
     {
       color: colors || SERIES,
       legend: { ...base.legend, show: series.length > 1 && !direct },
-      ...(direct ? { grid: { ...base.grid, top: 12, right: 150 } } : {}),
+      grid: direct ? { ...base.grid, top: 12, right: 150 } : { ...base.grid, right: 28 },
       xAxis: axis("category", { data: x, boundaryGap: false }),
       yAxis: axis("value", { axisLabel: { color: AXIS_TEXT, formatter: shortNumber } }),
       series: series.map((s, i) => ({

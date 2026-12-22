@@ -6,6 +6,11 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Added
 
+- Explore opens with the day as a dial: 24 hours around a ring, stacked by event type, readable by pointing, touch or arrow keys.
+- SQL page: a list of the columns people use most, with notes on gaps; selecting one inserts it.
+- Compare: repository names at the end of their lines, and bars in the scorecard.
+- Roadmap: how many of each version's features are live.
+- CI applies the schema to a real ClickHouse, loads an hour with the loader's own role and runs every catalog query on it. It also builds and starts the container image, and runs on working branches.
 - Data page and `GET /api/coverage`: weekly stars, pull requests and events for the last two years of the source, with its known changes marked, so readers can see why analytics windows end where they do. The sidebar's data date links to it.
 - GH Archive loader for an owned ClickHouse cluster (`npm run ingest`): loads each archive hour exactly once, repairs interrupted hours, replays ranges and reports gaps. Handles both the full and the trimmed event payloads. See docs/ingest.md.
 - Panels that fail to load show a Try again button.
@@ -13,12 +18,15 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Changed
 
+- Refreshed interface: deeper surfaces, larger headings and figures, two-line repository rows, star charts drawn in amber, and a header that stays in reach while scrolling.
+- On phones the main navigation is a bar at the bottom of the screen.
 - Chart legends stay on one row and scroll instead of wrapping into the plot on small screens.
 - Pages load about 3.4 times less data: scripts, styles and large API responses are compressed with Brotli or gzip, and static files are revalidated with ETags instead of downloaded again.
 
 ### Fixed
 
 - The loader works on current ClickHouse servers. Its status query reused a column name as an alias, which they reject.
+- Rising owners no longer runs the account and repository names together.
 - Reloading an archive hour no longer counts it twice in the daily rollups. The loader now clears the hour from the rollups as well as from the raw events.
 - The container image builds again: `.dockerignore` excluded the loader script the image copies.
 - Secondary text (notes, labels, chart axes) meets WCAG AA contrast on every surface: 4.7:1 or better, up from 3.75:1.

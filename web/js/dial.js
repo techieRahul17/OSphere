@@ -4,7 +4,7 @@ import { esc, fmt } from "./ui.js";
 
 const SIZE = 440;
 const C = SIZE / 2;
-export const DIAL = Object.freeze({ size: SIZE, inner: 104, outer: 188, orbit: 200 });
+export const DIAL = Object.freeze({ size: SIZE, inner: 100, outer: 176, orbit: 188 });
 const STEP = 360 / 24;
 const GAP = 2.4; // degrees between bars
 
@@ -78,7 +78,7 @@ export function dialSvg(data, types) {
     .join("");
   const labels = [0, 6, 12, 18]
     .map((h) => {
-      const [x, y] = polar(h * STEP, DIAL.inner - 15);
+      const [x, y] = polar(h * STEP, DIAL.orbit + 18);
       return `<text x="${x}" y="${y}">${two(h)}</text>`;
     })
     .join("");
