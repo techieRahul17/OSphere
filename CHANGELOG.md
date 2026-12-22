@@ -4,6 +4,10 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.2.0-alpha.1] - 2026-12-22
+
+The first test build of version 0.2: the loader for an owned ClickHouse cluster, and a refreshed interface. Still open before phase 1 is done: seven days of hourly loads on a real cluster without an unexplained gap.
+
 ### Added
 
 - Explore opens with the day as a dial: 24 hours around a ring, stacked by event type, readable by pointing, touch or arrow keys.
@@ -64,6 +68,7 @@ The first release: analytics for public GitHub activity on ClickHouse, with the 
 - Analytics windows end on 1 March 2026 because the public dataset's coverage drops after that date. See [ADR 0003](docs/adr/0003-fixed-data-end.md).
 - Merged pull requests are detected with `merged_at`, because the public dataset stopped filling the `merged` flag in 2024.
 
-[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.1.1...develop
+[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.2.0-alpha.1...develop
+[0.2.0-alpha.1]: https://github.com/techieRahul17/osphere/compare/v0.1.1...v0.2.0-alpha.1
 [0.1.1]: https://github.com/techieRahul17/osphere/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/techieRahul17/osphere/releases/tag/v0.1.0
