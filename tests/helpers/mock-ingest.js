@@ -76,6 +76,7 @@ export async function startMockWriter() {
         state.events = state.events.filter((e) => e.file_time !== param("ft"));
         return ok();
       }
+      if (/^ALTER TABLE (repo_daily|actor_daily) DELETE WHERE file_time/.test(sql)) return ok();
       if (sql.includes("FROM ingest_log") && sql.includes("argMax(status, at) AS status")) {
         const latest = latestStatuses(state.log);
         return json(

@@ -96,7 +96,11 @@ test("replay reloads a done hour without duplicating it", async () => {
   await loadHour(H15, options);
   await loadHour(H15, { ...options, replay: true });
   assert.equal(ch.state.events.length, E.ALL.length);
-  assert.equal(ch.state.statements.filter((s) => s.startsWith("ALTER")).length, 1);
+  assert.deepEqual(
+    ch.state.statements.filter((s) => s.startsWith("ALTER")).map((s) => s.split(" ")[2]),
+    ["github_events", "repo_daily", "actor_daily"],
+    "the hour is cleared from the raw table and from every rollup"
+  );
 });
 
 test("loadRange retries transient failures and reports progress per hour", async () => {

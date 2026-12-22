@@ -18,6 +18,8 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Fixed
 
+- Reloading an archive hour no longer counts it twice in the daily rollups. The loader now clears the hour from the rollups as well as from the raw events.
+- The container image builds again: `.dockerignore` excluded the loader script the image copies.
 - Secondary text (notes, labels, chart axes) meets WCAG AA contrast on every surface: 4.7:1 or better, up from 3.75:1.
 - The navigation marks the current page for screen readers. It set an empty `aria-current`, which means false.
 

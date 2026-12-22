@@ -7,6 +7,9 @@ import { fileTime, hourRange, missingHours, spans } from "./hours.js";
 import { toRow } from "./transform.js";
 import { archiveUrl, readArchive, NotPublishedError, DEFAULT_ARCHIVE_URL } from "./source.js";
 
+/** Every table that holds an hour's data. The rollups are filled by materialized views, which do not see deletes. */
+export const HOUR_TABLES = Object.freeze(["github_events", "repo_daily", "actor_daily"]);
+
 export const INSERT_SETTINGS = Object.freeze({ input_format_skip_unknown_fields: 1 });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -49,10 +52,12 @@ export async function loadHour(
   if (status) {
     // An earlier attempt (or a done hour being replayed) may have left rows behind.
     // A mutation rather than a lightweight DELETE, which tables with projections do not allow. It runs rarely.
-    await writer.exec("ALTER TABLE github_events DELETE WHERE file_time = {ft:DateTime}", {
-      params: { ft },
-      settings: { mutations_sync: 2 },
-    });
+    for (const table of HOUR_TABLES) {
+      await writer.exec(`ALTER TABLE ${table} DELETE WHERE file_time = {ft:DateTime}`, {
+        params: { ft },
+        settings: { mutations_sync: 2 },
+      });
+    }
   }
   await writer.insert("ingest_log", [logRow(ft, "started", 0, 0, url)]);
 
