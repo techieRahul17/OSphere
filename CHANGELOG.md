@@ -4,6 +4,10 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.3.0-rc.1] - 2026-12-23
+
+Release candidate for version 0.3: releases and the work between them, comparison by age, and rank among similar repositories. The project owner has reviewed the health score formula. Version 0.2 still waits for a production cluster (docs/roadmap.md).
+
 ### Added
 
 - Repository pages rank activity among the 300 repositories nearest in stars and age. `GET /api/repo/{owner}/{name}/peers` serves the same.
@@ -110,7 +114,8 @@ The first release: analytics for public GitHub activity on ClickHouse, with the 
 - Analytics windows end on 1 March 2026 because the public dataset's coverage drops after that date. See [ADR 0003](docs/adr/0003-fixed-data-end.md).
 - Merged pull requests are detected with `merged_at`, because the public dataset stopped filling the `merged` flag in 2024.
 
-[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.3.0-beta.1...develop
+[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.3.0-rc.1...develop
+[0.3.0-rc.1]: https://github.com/techieRahul17/osphere/compare/v0.3.0-beta.1...v0.3.0-rc.1
 [0.3.0-beta.1]: https://github.com/techieRahul17/osphere/compare/v0.3.0-alpha.1...v0.3.0-beta.1
 [0.3.0-alpha.1]: https://github.com/techieRahul17/osphere/compare/v0.2.0-beta.1...v0.3.0-alpha.1
 [0.2.0-beta.1]: https://github.com/techieRahul17/osphere/compare/v0.2.0-alpha.1...v0.2.0-beta.1
