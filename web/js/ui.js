@@ -122,6 +122,88 @@ export function busFactorHeadline(points) {
   return `<p class="headline"><strong>${people}</strong> opened half of the merged pull requests in 12 months${change}</p>`;
 }
 
+/** The sentences above the star accounts chart. States what was seen, never that stars are fake. */
+export function starAccountsHeadline({ share, github_share: github, points }) {
+  const percent = (v) => (v > 0 && v < 0.01 ? "under 1%" : `${Math.round(v * 100)}%`);
+  const unusual = points.filter((p) => p.unusual);
+  const name = (p) =>
+    `${date(p.month + " 00:00:00")
+      .slice(2)
+      .trim()} (${percent(p.share)} of ${plural(p.stars, "star")})`;
+  const highest = unusual.reduce((top, p) => (top && top.share >= p.share ? top : p), null);
+  const finding = !unusual.length
+    ? "No month is far above the usual level."
+    : unusual.length <= 3
+      ? `Far above the usual level in ${unusual.map(name).join(", ")}.`
+      : `Far above the usual level in ${unusual.length} of ${points.length} months, most of all ${name(highest)}.`;
+  return `<p class="headline"><strong>${percent(share)}</strong> of the stars in 12 months came from single-use accounts. Across GitHub it is ${percent(github)}</p>
+    <p class="finding">${esc(finding)}</p>`;
+}
+
+const HEALTH_NAMES = {
+  review: "Review speed",
+  merge_rate: "Merge rate",
+  growth: "Contributor growth",
+  bus_factor: "Bus factor",
+  releases: "Release frequency",
+};
+const plural = (n, one, many = one + "s") => `${fmt(n)} ${n === 1 ? one : many}`;
+
+/** What a part of the health score measured, or what it lacks, in one line. */
+export function healthMeasure(part, i) {
+  const missing = part.value === null;
+  if (part.id === "review")
+    return missing
+      ? `Needs ${part.min_sample} reviewed pull requests, has ${fmt(part.sample)}`
+      : `First review after ${duration(i.review_hours)}, median of ${plural(part.sample, "pull request")}`;
+  if (part.id === "merge_rate")
+    return missing
+      ? `Needs ${part.min_sample} finished pull requests, has ${fmt(part.sample)}`
+      : `${fmt(i.merged_rated)} of ${fmt(part.sample)} finished pull requests were merged`;
+  if (part.id === "growth")
+    return missing
+      ? `Needs ${part.min_sample} pull request authors in the year before, has ${fmt(part.sample)}`
+      : `${plural(i.people, "pull request author")}, ${fmt(i.people_before)} in the year before`;
+  if (part.id === "bus_factor")
+    return missing
+      ? `Needs ${part.min_sample} merged pull requests, has ${fmt(part.sample)}`
+      : `${i.bus_factor === 1 ? "1 person" : `${fmt(i.bus_factor)} people`} opened half of the merged pull requests`;
+  return missing ? "No releases published on GitHub in two years" : `Releases on ${plural(i.release_days, "day")}`;
+}
+
+/** The scale of a part in words: "0 at 60 hours, 100 at 1 hour". */
+export function healthScale({ id, zero, full }) {
+  const unit = {
+    review: (v) => plural(v, "hour"),
+    merge_rate: (v) => `${Math.round(v * 100)}%`,
+    growth: (v) => `${Math.round(v * 100)}% of the year before`,
+    bus_factor: (v) => (v === 1 ? "1 person" : `${v} people`),
+    releases: (v) => plural(v, "day"),
+  }[id];
+  return `0 at ${unit(zero)}, 100 at ${unit(full)}`;
+}
+
+/** The health score panel. */
+export function healthPanel({ score, reason, parts, inputs, sql }, docsUrl) {
+  if (reason === "few_merges")
+    return `<p class="empty">No score: ${fmt(inputs.merged)} merged pull requests by known people in 12 months, and it takes 20. Projects that review and merge outside GitHub cannot be scored from GitHub activity.</p>`;
+  const counted = parts.filter((p) => p.score !== null).length;
+  const headline =
+    score === null
+      ? `<p class="headline">No score: only ${counted} of 5 parts have enough data, and it takes 3</p>`
+      : `<p class="headline"><strong>${score}</strong> out of 100${counted < 5 ? `, from ${counted} of 5 parts` : ""}. A typical active project scores about 50</p>`;
+  const rows = parts.map(
+    (p) =>
+      `<tr><th scope="row">${HEALTH_NAMES[p.id]}</th><td class="measure">${esc(healthMeasure(p, inputs))}<span>${esc(healthScale(p))}</span></td><td class="num">${
+        p.score === null
+          ? `<span class="absent">Not counted</span>`
+          : `<div class="part-score"><div class="meter" aria-hidden="true"><i style="width:${p.score}%"></i></div><b>${p.score}</b></div>`
+      }</td></tr>`
+  );
+  return `${headline}<table class="health"><thead><tr><th scope="col">Part</th><th scope="col">Last 12 months</th><th scope="col" class="num">Score</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <p class="caveat">Every part weighs the same. Each scale runs from the lowest tenth to the highest tenth of 900 active projects. The score describes activity on GitHub, not the quality or security of the code. <a href="${esc(docsUrl)}" target="_blank" rel="noopener">How it is calculated</a> or <a href="#/sql?q=${esc(encodeURIComponent(sql))}">open the query</a>.</p>`;
+}
+
 /** The facts line on a repository page, from /api/repo/{owner}/{name}/metadata. Empty when GitHub gave nothing. */
 export function repoFacts({ repo, as_of, metadata: m }) {
   if (!m) return "";

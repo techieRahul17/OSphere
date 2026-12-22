@@ -4,6 +4,11 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Repository pages show a health score from 0 to 100: the plain average of review speed, merge rate, contributor growth, bus factor and release frequency. Every input is shown, and the query opens on the SQL page. `docs/health-score.md` has the formula; `GET /api/repo/{owner}/{name}/health` serves the same.
+- Repository pages can check who gave the stars: the monthly share from accounts that did nothing else, next to the share across GitHub. `GET /api/repo/{owner}/{name}/star-accounts` serves the same.
+
 ## [0.3.0-alpha.1] - 2026-12-23
 
 The first test build of version 0.3: how fast a repository reviews and merges, and how many people it depends on. It also contains everything in 0.2 so far; 0.2 itself waits for a production cluster (docs/roadmap.md).

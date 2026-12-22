@@ -94,6 +94,35 @@ function fixtures(sql, p) {
     ];
   if (has("ORDER BY prs * 3")) return [{ login: KNOWN_DEV, prs: 40, pushes: 12, reviews: 300, comments: 220 }];
 
+  if (has("AS github_single_use"))
+    return ["2025-12-01", "2026-01-01", "2026-02-01"].map((month) => ({ month, stars: 10000, github_single_use: 500 }));
+  if (has("AS single_use"))
+    return p.repo === KNOWN_REPO
+      ? [
+          { month: "2025-12-01", sampled: 20, single_use: 19 },
+          { month: "2026-01-01", sampled: 100, single_use: 60 },
+          { month: "2026-02-01", sampled: 80, single_use: 4 },
+        ]
+      : [];
+  if (has("AS stars_given")) return p.repo === KNOWN_REPO ? [{ month: "2026-01-01", stars_given: 350 }] : [];
+  if (has("AS release_days_before"))
+    return String(p.repos).includes(KNOWN_REPO)
+      ? [
+          {
+            repo: KNOWN_REPO,
+            reviewed: 526,
+            review_hours: 5.73,
+            merged_rated: 465,
+            closed_rated: 180,
+            people: 190,
+            people_before: 240,
+            merged: 517,
+            bus_factor: 2,
+            release_days: 0,
+            release_days_before: 0,
+          },
+        ]
+      : [];
   if (has("AS bus_factor"))
     return p.repo === KNOWN_REPO
       ? [

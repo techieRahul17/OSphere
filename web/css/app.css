@@ -1022,6 +1022,72 @@ tbody tr:last-child td {
     gap: 4px;
   }
 }
+.offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+}
+.offer p,
+.finding {
+  margin: 0;
+  color: var(--text-2);
+}
+.finding {
+  margin: -6px 0 14px;
+}
+.panel.mb {
+  margin-bottom: 20px;
+}
+.health th[scope="row"] {
+  position: static;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.health tbody tr:last-child th {
+  border-bottom: 0;
+}
+.health .measure span {
+  display: block;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.part-score {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.part-score b {
+  min-width: 28px;
+  font-weight: inherit;
+}
+.part-score .meter {
+  width: 160px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.part-score .meter i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+.health .absent {
+  color: var(--text-3);
+}
+@media (max-width: 720px) {
+  .part-score .meter {
+    display: none;
+  }
+  .health th[scope="row"] {
+    white-space: normal;
+  }
+}
 .cols-share {
   display: grid;
   grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);

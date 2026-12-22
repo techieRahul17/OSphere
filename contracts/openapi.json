@@ -315,6 +315,52 @@
         }
       }
     },
+    "/api/repo/{owner}/{name}/health": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "repoHealth",
+        "summary": "Health score from 0 to 100: the average of five equally weighted parts, with every input and the query behind it. Formula in docs/health-score.md.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/RepoHealth"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/repo/{owner}/{name}/star-accounts": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "repoStarAccounts",
+        "summary": "Share of stars from single-use accounts per month, next to the share across GitHub. Reads the whole history of a sample of accounts, so it takes a few seconds.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/RepoStarAccounts"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/repo/{owner}/{name}/metadata": {
       "get": {
         "tags": ["Repository"],
@@ -761,6 +807,26 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/RepoBusFactor"
+            }
+          }
+        }
+      },
+      "RepoHealth": {
+        "description": "Health score",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RepoHealth"
+            }
+          }
+        }
+      },
+      "RepoStarAccounts": {
+        "description": "Accounts behind the stars",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RepoStarAccounts"
             }
           }
         }
@@ -1894,6 +1960,188 @@
                 },
                 "merged": {
                   "$ref": "#/components/schemas/Count"
+                }
+              }
+            }
+          }
+        }
+      },
+      "RepoHealth": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "end", "score", "reason", "parts", "inputs", "sql"],
+        "properties": {
+          "repo": {
+            "$ref": "#/components/schemas/RepoName"
+          },
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "score": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Average of the parts that have a score. Null when reason is set."
+          },
+          "reason": {
+            "enum": ["few_merges", "few_parts", null],
+            "description": "Why there is no score: fewer than 20 merged pull requests in a year, or fewer than 3 parts with enough data."
+          },
+          "parts": {
+            "type": "array",
+            "minItems": 5,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "value", "score", "sample", "min_sample", "scale", "zero", "full"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": ["review", "merge_rate", "growth", "bus_factor", "releases"]
+                },
+                "value": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "description": "Null when sample is below min_sample."
+                },
+                "score": {
+                  "type": ["integer", "null"],
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "0 at zero, 100 at full."
+                },
+                "sample": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "min_sample": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "scale": {
+                  "type": "string",
+                  "enum": ["linear", "log"]
+                },
+                "zero": {
+                  "type": "number"
+                },
+                "full": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "inputs": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reviewed",
+              "review_hours",
+              "merged_rated",
+              "closed_rated",
+              "people",
+              "people_before",
+              "merged",
+              "bus_factor",
+              "release_days",
+              "release_days_before"
+            ],
+            "properties": {
+              "reviewed": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "review_hours": {
+                "type": "number",
+                "minimum": 0
+              },
+              "merged_rated": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "closed_rated": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "people": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "people_before": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "merged": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "bus_factor": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "release_days": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "release_days_before": {
+                "$ref": "#/components/schemas/Count"
+              }
+            }
+          },
+          "sql": {
+            "type": "string",
+            "description": "The query behind the inputs, ready to run on the SQL page."
+          }
+        }
+      },
+      "RepoStarAccounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "end", "sampled", "share", "github_share", "points"],
+        "properties": {
+          "repo": {
+            "$ref": "#/components/schemas/RepoName"
+          },
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "sampled": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "share": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Sampled accounts whose whole public history is one day with one or two events. Null below 30 accounts."
+          },
+          "github_share": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "The same share across GitHub, weighted to the months in which this repository received its stars."
+          },
+          "points": {
+            "type": "array",
+            "minItems": 12,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["month", "stars", "sampled", "share", "github_share", "unusual"],
+              "properties": {
+                "month": {
+                  "$ref": "#/components/schemas/Day"
+                },
+                "stars": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "sampled": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "share": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "github_share": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unusual": {
+                  "type": "boolean",
+                  "description": "At least 30 sampled accounts, a share of 25% or more, and at least 4 times the GitHub share. Not proof that stars were bought."
                 }
               }
             }

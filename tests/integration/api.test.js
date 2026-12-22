@@ -111,6 +111,42 @@ describe("repository", () => {
     assert.equal(body.redirect, undefined);
   });
 
+  test("health averages the parts that have data and shows its inputs and query", async () => {
+    const { body } = await json(await app.get(base + "/health"));
+    assert.deepEqual(
+      body.parts.map((p) => [p.id, p.score]),
+      [
+        ["review", 57],
+        ["merge_rate", 8],
+        ["growth", 49],
+        ["bus_factor", 43],
+        ["releases", null],
+      ]
+    );
+    assert.equal(body.score, 39);
+    assert.equal(body.inputs.merged_rated, 465);
+    assert.match(body.sql, /repo_name IN \['facebook\/react'\]/);
+    assert.doesNotMatch(body.sql, /[{}]/);
+  });
+
+  test("star accounts marks only months with enough accounts and a share far above GitHub's", async () => {
+    const { body } = await json(await app.get(base + "/star-accounts"));
+    assert.equal(body.points.length, 12);
+    assert.deepEqual(body.points.at(-2), {
+      month: "2026-01-01",
+      stars: 350,
+      sampled: 100,
+      share: 0.6,
+      github_share: 0.05,
+      unusual: true,
+    });
+    const december = body.points.at(-3); // 19 of 20 accounts, but too few to judge
+    assert.deepEqual([december.share, december.unusual], [null, false]);
+    assert.equal(body.points.at(-1).unusual, false);
+    assert.equal(body.share, 0.415);
+    assert.equal(body.github_share, 0.05);
+  });
+
   test("bus factor gives shares, and no figure for months with too few merges", async () => {
     const { body } = await json(await app.get(base + "/bus-factor"));
     assert.equal(body.points.length, 24);

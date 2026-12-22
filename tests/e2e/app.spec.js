@@ -283,3 +283,22 @@ test("the repository page shows how few people the merged work rests on", async 
   await panel.getByRole("link", { name: "gaearon" }).click();
   await expect(page).toHaveURL(/#\/dev\/gaearon$/);
 });
+
+test("the health score shows its parts, and its query opens on the SQL page", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const panel = page.locator("#health");
+  await expect(panel.locator(".headline")).toContainText("39 out of 100, from 4 of 5 parts");
+  await expect(panel.getByRole("row", { name: /Release frequency/ })).toContainText("Not counted");
+  await panel.getByRole("link", { name: "open the query" }).click();
+  await expect(page).toHaveURL(/#\/sql\?q=/);
+  await expect(page.locator("textarea").first()).toHaveValue(/release_days_before/);
+});
+
+test("the star check runs on request and compares with all of GitHub", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const panel = page.locator("#star-accounts");
+  await panel.getByRole("button", { name: "Check the stars" }).click();
+  await expect(panel.locator(".headline")).toContainText("42% of the stars in 12 months");
+  await expect(panel.locator(".finding")).toContainText("Jan 2026 (60% of 350 stars)");
+  await expect(panel.getByRole("img")).toHaveAttribute("aria-label", /against 5% across GitHub/);
+});

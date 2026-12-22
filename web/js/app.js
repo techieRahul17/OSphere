@@ -17,6 +17,8 @@ import {
   repoName,
   repoFacts,
   busFactorHeadline,
+  healthPanel,
+  starAccountsHeadline,
   lifecycleHeadline,
   lifecycleSample,
   sparkline,
@@ -328,7 +330,14 @@ async function repository(owner, name) {
     <div id="repo-facts" class="facts" hidden></div>
     <div class="readout" id="repo-figures">${loading(84)}</div>
     <div id="summary-slot"></div>
+    ${panel("health", "Health score", "Five measures of how the project works on GitHub, last 12 months", loading(330), "mb")}
     ${panel("stars", "Star history", "Monthly new stars and the running total", `<div class="chart tall">${loading(360)}</div>`)}
+    <div class="mt">${panel(
+      "star-accounts",
+      "Star authenticity",
+      "How many stars came from accounts that did nothing else",
+      `<div class="offer"><p>Looks up the public history of up to 5,000 accounts that starred this repository. Takes a few seconds.</p><button class="btn" id="star-check" type="button">Check the stars</button></div>`
+    )}</div>
     <div class="grid cols-2 mt">
       ${panel("flow", "Pull requests and issues", "Opened against merged or closed, last 24 months", `<div class="chart">${loading(300)}</div>`)}
       ${panel("heat", "When contributions happen", "Weekday and hour in UTC, last 12 months", `<div class="chart">${loading(300)}</div>`)}
@@ -381,6 +390,7 @@ async function repository(owner, name) {
     figure("pull requests", o.prs_opened, { delta: mergeRate === null ? "" : `${mergeRate}% merged` }) +
     figure("issues", o.issues_opened, { delta: closeRate === null ? "" : `${closeRate}% closed` });
 
+  fill("#health", api(base + "/health"), (d) => ($("#health").innerHTML = healthPanel(d, HEALTH_DOCS_URL)), t);
   fill(
     "#stars",
     api(base + "/stars"),
@@ -492,6 +502,31 @@ async function repository(owner, name) {
     },
     t
   );
+
+  // On request only: it reads every event of the sampled accounts, far more than the rest of the page together.
+  $("#star-check").addEventListener("click", () => {
+    $("#star-accounts").innerHTML = loading(340);
+    fill(
+      "#star-accounts",
+      api(base + "/star-accounts"),
+      (d) => {
+        if (d.share === null)
+          return ($("#star-accounts").innerHTML =
+            `<p class="empty">Fewer than 30 accounts starred this repository in 12 months, too few to judge.</p>`);
+        $("#star-accounts").innerHTML = `${starAccountsHeadline(d)}<div class="chart"></div>
+          <p class="caveat">Based on ${fmt(d.sampled)} accounts. Single-use means one day of public activity, with one or two events, ever. That happens for innocent reasons too: people join GitHub to star a project they heard of, or when a product asks them to. A high share is a reason to look closer, not proof that stars were bought.</p>`;
+        shareChart($("#star-accounts .chart"), {
+          x: d.points.map((p) => p.month.slice(0, 7)),
+          series: [
+            { name: "This repository", data: d.points.map((p) => p.share) },
+            { name: "All of GitHub", data: d.points.map((p) => p.github_share) },
+          ],
+          description: `Share of stars from single-use accounts per month: ${Math.round(d.share * 100)}% over 12 months, against ${Math.round(d.github_share * 100)}% across GitHub.`,
+        });
+      },
+      t
+    );
+  });
 
   $("#summary-btn").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
@@ -892,6 +927,7 @@ function sqlPage(qs) {
 
 // Data coverage ----------------------------------------------------------------
 
+const HEALTH_DOCS_URL = "https://github.com/techieRahul17/osphere/blob/develop/docs/health-score.md";
 const DATA_NOTES_URL = "https://github.com/techieRahul17/osphere/blob/main/docs/data-notes.md";
 const day = (d) => date(`${d} 00:00:00`);
 const shiftDay = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

@@ -79,3 +79,17 @@ Restoring complete counts for recent periods needs a different source, such as t
 ## Automation accounts
 
 Bots open a large share of pull requests (`dependabot` alone about 100,000 a week). Rankings of people and lifecycle figures exclude accounts ending in `[bot]` or `-bot`, and `Copilot`, which has no such suffix but gave about 59,000 reviews in the last nine days of February 2026. Totals such as "pull requests opened" include them, as GitHub does.
+
+## Single-use accounts and stars
+
+The star authenticity check looks up accounts that starred a repository and counts those whose whole public history is one day with one or two events. Every new account looks like that until it does something else, and dropped events add more, so the share rises across GitHub: 1.5% of stars in March 2025, 3.9% in February 2026. The check therefore always compares with a 1 in 100 sample of all accounts for the same month.
+
+A month is marked when at least 30 accounts were sampled, 25% or more are single-use, and that is at least 4 times the GitHub share. Of 1,515 repository months with 15 or more stars in that sample, 1 in 20 reached 20% and 1 in 100 reached 43%.
+
+| Repository month                       | Accounts      | Single-use  |
+| -------------------------------------- | ------------- | ----------- |
+| `facebook/react`, March 2025           | 804           | 2%          |
+| `facebook/react`, February 2026        | 184           | 6%          |
+| Two repositories in their burst months | 983 and 2,954 | 84% and 55% |
+
+A high share does not prove that stars were bought. Lists for beginners and products that ask their users for a star also bring in people who never use GitHub again. The page says so, and never calls a star fake.

@@ -12,5 +12,6 @@ Each record captures one decision: the context, what was decided, and what follo
 | [0006](0006-contract-first-api.md)         | The API contract is an OpenAPI document with closed schemas, enforced by tests | Accepted |
 | [0007](0007-exactly-once-hourly-ingest.md) | Load GH Archive hour by hour, tracked in a load log                            | Accepted |
 | [0008](0008-rollups-behind-a-switch.md)    | Read from rollups behind a switch, with raw data as the reference              | Accepted |
+| [0009](0009-health-score.md)               | A relative health score with equal weights                                     | Accepted |
 
 To add one, copy the structure of an existing record, number it sequentially, and link it here.

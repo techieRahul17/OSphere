@@ -1,5 +1,6 @@
 // The OSphere query catalog. Every query is parameterized; nothing user-supplied is concatenated into SQL.
-import { query } from "./clickhouse.js";
+import { encodeParam, query } from "./clickhouse.js";
+import { healthScore } from "./health.js";
 import { config } from "./config.js";
 
 /** True for accounts that are people, as far as the name tells. Copilot reviews and opens pull requests without a "[bot]" suffix. */
@@ -465,6 +466,192 @@ export async function repoBusFactor(repo) {
       ? []
       : now.leaders.map((login, i) => ({ login, merged: n(now.leader_merges[i]) }));
   return { repo, end, points, leaders };
+}
+
+/**
+ * Raw inputs of the health score, one row per repository, over the 365 days before `end`. Pull request inputs
+ * cover pull requests opened by people. The merge rate skips the weeks when the source recorded no merges, because
+ * closed pull requests in those weeks may have been merged. Release days count days, so a repository that publishes
+ * 50 packages at once is not 50 times healthier.
+ */
+export const HEALTH_INPUTS = `
+SELECT repo, reviewed, review_hours, merged_rated, closed_rated, people, people_before,
+       merged, bus_factor, release_days, release_days_before
+FROM (
+  SELECT repo,
+         countIf(reviewed_time >= {from:DateTime}) AS reviewed,
+         quantileExactIf(0.5)(dateDiff('second', opened_time, reviewed_time) / 3600, reviewed_time >= {from:DateTime}) AS review_hours,
+         countIf(merged_time >= {from:DateTime} AND NOT (merged_time >= {gap_from:DateTime} AND merged_time < {gap_to:DateTime})) AS merged_rated,
+         countIf(merged_time <= toDateTime(86400) AND closed_time >= {from:DateTime}
+                 AND NOT (closed_time >= {gap_from:DateTime} AND closed_time < {gap_to:DateTime})) AS closed_rated,
+         uniqExactIf(author, opened_time >= {from:DateTime}) AS people,
+         uniqExactIf(author, opened_time >= {before:DateTime} AND opened_time < {from:DateTime}) AS people_before,
+         countIf(merged_time >= {from:DateTime}) AS merged,
+         arrayReverseSort(mapValues(sumMapIf(map(author, 1), merged_time >= {from:DateTime}))) AS merges_per_person,
+         arrayFirstIndex(running -> running * 2 >= merged, arrayCumSum(merges_per_person)) AS bus_factor
+  FROM (
+    SELECT repo_name AS repo, number,
+           argMinIf(actor_login, created_at, event_type = 'PullRequestEvent' AND action = 'opened') AS author,
+           minIf(created_at, event_type = 'PullRequestEvent' AND action = 'opened') AS opened_time,
+           minIf(created_at, event_type = 'PullRequestEvent' AND ${MERGED_PR}) AS merged_time,
+           maxIf(created_at, event_type = 'PullRequestEvent' AND action = 'closed') AS closed_time,
+           arraySort(groupArrayIf((created_at, actor_login), event_type != 'PullRequestEvent' AND ${BOT_FILTER})) AS reviews,
+           arrayFirst(r -> r.2 != author, reviews).1 AS reviewed_time
+    FROM github_events
+    WHERE event_type IN ('PullRequestEvent', 'PullRequestReviewEvent', 'PullRequestReviewCommentEvent')
+      AND repo_name IN {repos:Array(String)} AND created_at < {end:DateTime}
+    GROUP BY repo, number
+    HAVING author != '' AND ${isPerson("author")}
+  )
+  GROUP BY repo
+) AS pulls
+FULL JOIN (
+  SELECT repo_name AS repo,
+         uniqExactIf(toDate(created_at), created_at >= {from:DateTime}) AS release_days,
+         uniqExactIf(toDate(created_at), created_at < {from:DateTime}) AS release_days_before
+  FROM github_events
+  WHERE event_type = 'ReleaseEvent' AND repo_name IN {repos:Array(String)}
+    AND created_at >= {before:DateTime} AND created_at < {end:DateTime}
+  GROUP BY repo
+) AS releases USING (repo)`;
+
+/** Parameters of HEALTH_INPUTS for windows that finish at `end`. */
+export function healthParams(repos, end) {
+  const daysEarlier = (days) =>
+    new Date(Date.parse(end.replace(" ", "T") + "Z") - days * 86400e3).toISOString().slice(0, 19).replace("T", " ");
+  return {
+    repos,
+    end,
+    from: daysEarlier(365),
+    before: daysEarlier(730),
+    gap_from: `${MERGE_GAP.from} 00:00:00`,
+    gap_to: `${MERGE_GAP.to} 00:00:00`,
+  };
+}
+
+/** The same query with its values written in, for people to run and change on the SQL page. Never executed here. */
+export function readableSql(sql, params) {
+  return sql.trim().replace(/\{(\w+):([^}]+)\}/g, (_, name, type) => {
+    const value = encodeParam(params[name]);
+    return type === "DateTime" ? `toDateTime('${value}')` : value;
+  });
+}
+
+/** Health score from 0 to 100 with every input. docs/health-score.md explains it. */
+export async function repoHealth(repo) {
+  const end = await dataEnd();
+  const params = healthParams([repo], end);
+  const r = await query(HEALTH_INPUTS, params);
+  const row = r.data[0] || {};
+  const inputs = Object.fromEntries(
+    [
+      "reviewed",
+      "review_hours",
+      "merged_rated",
+      "closed_rated",
+      "people",
+      "people_before",
+      "merged",
+      "bus_factor",
+      "release_days",
+      "release_days_before",
+    ].map((key) => [key, n(row[key])])
+  );
+  inputs.review_hours = Number(inputs.review_hours.toFixed(2));
+  return { repo, end, ...healthScore(inputs), inputs, sql: readableSql(HEALTH_INPUTS, params) };
+}
+
+/** Stargazers looked up per repository. A sample this size puts the yearly share within about 1.5 points. */
+const STAR_SAMPLE = 5000;
+/** A month stands out with at least this many sampled accounts, this share, and this many times the GitHub share. */
+export const STAR_FLAG = Object.freeze({ sampled: 30, share: 0.25, times: 4 });
+
+/** True for an account whose whole public history is one day with one or two events. */
+const SINGLE_USE = "events <= 2 AND active_days = 1";
+
+/**
+ * Share of stars from single-use accounts, per month, next to the same share across GitHub. The comparison matters:
+ * a new account looks single-use until it does something else, so the share rises towards the end for everyone.
+ */
+export async function repoStarAccounts(repo) {
+  const end = await dataEnd();
+  const months = monthsBefore(end, 12);
+  const from = `${months[0]} 00:00:00`;
+  const [sample, github, totals] = await Promise.all([
+    query(
+      `SELECT toString(toStartOfMonth(starred)) AS month, count() AS sampled, countIf(${SINGLE_USE}) AS single_use
+       FROM (
+         SELECT actor_login, count() AS events, uniqExact(toDate(created_at)) AS active_days,
+                minIf(created_at, event_type = 'WatchEvent' AND repo_name = {repo:String}) AS starred
+         FROM github_events
+         WHERE created_at < {end:DateTime} AND actor_login IN (
+           SELECT actor_login FROM github_events
+           WHERE event_type = 'WatchEvent' AND repo_name = {repo:String}
+             AND created_at >= {from:DateTime} AND created_at < {end:DateTime} AND ${BOT_FILTER}
+           GROUP BY actor_login ORDER BY cityHash64(actor_login) LIMIT ${STAR_SAMPLE}
+         )
+         GROUP BY actor_login
+       )
+       WHERE starred >= {from:DateTime}
+       GROUP BY month`,
+      { repo, end, from }
+    ),
+    // 1 in 100 accounts. The result is the same for every repository, so it is cached across them.
+    query(
+      `SELECT toString(star_month) AS month, count() AS stars, countIf(${SINGLE_USE}) AS github_single_use
+       FROM (
+         SELECT actor_login, count() AS events, uniqExact(toDate(created_at)) AS active_days,
+                groupArrayIf(toStartOfMonth(created_at), event_type = 'WatchEvent' AND created_at >= {from:DateTime}) AS star_months
+         FROM github_events
+         WHERE created_at < {end:DateTime} AND cityHash64(actor_login) % 100 = 7 AND ${BOT_FILTER}
+         GROUP BY actor_login
+       )
+       ARRAY JOIN star_months AS star_month
+       GROUP BY month`,
+      { end, from }
+    ),
+    query(
+      `SELECT toString(toStartOfMonth(created_at)) AS month, count() AS stars_given
+       FROM github_events
+       WHERE event_type = 'WatchEvent' AND repo_name = {repo:String}
+         AND created_at >= {from:DateTime} AND created_at < {end:DateTime}
+       GROUP BY month`,
+      { repo, end, from }
+    ),
+  ]);
+  const byMonth = (r) => new Map(r.data.map((row) => [row.month, row]));
+  const [ours, everyone, given] = [sample, github, totals].map(byMonth);
+  const round = (v) => Number(v.toFixed(4));
+  let sampled = 0;
+  let single = 0;
+  let expected = 0;
+  const points = months.map((month) => {
+    const row = ours.get(month) || {};
+    const all = everyone.get(month) || {};
+    const accounts = n(row.sampled);
+    const share = accounts >= STAR_FLAG.sampled ? n(row.single_use) / accounts : null;
+    const githubShare = n(all.stars) ? n(all.github_single_use) / n(all.stars) : 0;
+    sampled += accounts;
+    single += n(row.single_use);
+    expected += githubShare * accounts;
+    return {
+      month,
+      stars: n(given.get(month)?.stars_given),
+      sampled: accounts,
+      share: share === null ? null : round(share),
+      github_share: round(githubShare),
+      unusual: share !== null && share >= STAR_FLAG.share && share >= githubShare * STAR_FLAG.times,
+    };
+  });
+  const enough = sampled >= STAR_FLAG.sampled;
+  return {
+    repo,
+    end,
+    sampled,
+    share: enough ? round(single / sampled) : null,
+    github_share: enough ? round(expected / sampled) : null,
+    points,
+  };
 }
 
 export async function compare(repos, { rollups = config.rollups } = {}) {

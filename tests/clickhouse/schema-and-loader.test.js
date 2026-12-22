@@ -166,6 +166,8 @@ test("every catalog query runs on the owned schema", { skip }, async () => {
       "/api/repo/example/app/heatmap",
       "/api/repo/example/app/lifecycle",
       "/api/repo/example/app/bus-factor",
+      "/api/repo/example/app/health",
+      "/api/repo/example/app/star-accounts",
       "/api/repo/example/app/contributors",
       "/api/developer/ana-dev",
       "/api/compare?repos=example/app,example/other",
@@ -271,4 +273,85 @@ test("the bus factor counts merged pull requests per person over 12 months", { s
   const january = points.at(-2); // looks back to February 2025, so dee counts too
   assert.equal(january.merged, 24);
   assert.equal(january.bus_factor, 2);
+});
+
+test(
+  "the health score inputs count known pull requests and releases, and the published query agrees",
+  { skip },
+  async () => {
+    const { repoHealth } = await import("../../server/queries.js");
+    const { query } = await import("../../server/clickhouse.js");
+    const { guardSql } = await import("../../server/sqlGuard.js");
+    const events = [];
+    // 20 pull requests by two people: opened at 08:00, reviewed at 10:00, merged at 12:00.
+    for (let i = 1; i <= 20; i++)
+      events.push(
+        ["2026-01-10 08:00:00", "PullRequestEvent", "opened", i, i <= 12 ? "ana" : "ben"],
+        ["2026-01-10 10:00:00", "PullRequestReviewEvent", "created", i, "reviewer"],
+        ["2026-01-10 12:00:00", "PullRequestEvent", "merged", i, "merger"]
+      );
+    events.push(
+      // Closed without a merge; then the same during the weeks without merge data, which is left out.
+      ["2026-01-11 08:00:00", "PullRequestEvent", "opened", 21, "ana"],
+      ["2026-01-12 08:00:00", "PullRequestEvent", "closed", 21, "ana"],
+      ["2025-11-01 08:00:00", "PullRequestEvent", "opened", 22, "ana"],
+      ["2025-11-02 08:00:00", "PullRequestEvent", "closed", 22, "ana"],
+      // Automation counts nowhere.
+      ["2026-01-11 08:00:00", "PullRequestEvent", "opened", 23, "dependabot[bot]"],
+      ["2026-01-12 08:00:00", "PullRequestEvent", "closed", 23, "merger"],
+      // Someone from the year before.
+      ["2024-06-01 08:00:00", "PullRequestEvent", "opened", 24, "cy"],
+      // Two releases on one day and one on another.
+      ["2026-01-15 08:00:00", "ReleaseEvent", "published", 0, "ana"],
+      ["2026-01-15 09:00:00", "ReleaseEvent", "published", 0, "ana"],
+      ["2026-01-20 08:00:00", "ReleaseEvent", "published", 0, "ana"]
+    );
+    await addEvents("example/healthy", events);
+    const health = await repoHealth("example/healthy");
+    assert.deepEqual(health.inputs, {
+      reviewed: 20,
+      review_hours: 2,
+      merged_rated: 20,
+      closed_rated: 1,
+      people: 2,
+      people_before: 1,
+      merged: 20,
+      bus_factor: 1,
+      release_days: 2,
+      release_days_before: 0,
+    });
+    assert.equal(health.reason, null);
+    const [row] = (await query(guardSql(health.sql))).data;
+    assert.equal(Number(row.merged_rated), 20);
+    assert.equal(Number(row.release_days), 2);
+
+    // Releases alone still count when there are no pull requests.
+    await addEvents("example/releases-only", [["2026-01-15 08:00:00", "ReleaseEvent", "published", 0, "ana"]]);
+    const releases = await repoHealth("example/releases-only");
+    assert.equal(releases.inputs.release_days, 1);
+    assert.equal(releases.reason, "few_merges");
+  }
+);
+
+test("single-use accounts are those with one day and at most two events in all repositories", { skip }, async () => {
+  const { repoStarAccounts } = await import("../../server/queries.js");
+  const stars = [];
+  const elsewhere = [];
+  for (let i = 0; i < 40; i++) {
+    stars.push([`2026-01-10 08:00:00`, "WatchEvent", "started", 0, `gazer-${i}`]);
+    if (i < 10) elsewhere.push([`2026-01-10 09:00:00`, "ForkEvent", "none", 0, `gazer-${i}`]); // still single-use
+    if (i >= 30) elsewhere.push([`2024-05-01 09:00:00`, "WatchEvent", "started", 0, `gazer-${i}`]); // older account
+  }
+  // Starred before the window and again in it: counted when first starred, so not here.
+  stars.push(
+    ["2024-06-01 08:00:00", "WatchEvent", "started", 0, "again"],
+    ["2026-01-11 08:00:00", "WatchEvent", "started", 0, "again"]
+  );
+  await addEvents("example/starred", stars);
+  await addEvents("example/other", elsewhere);
+  const { points } = await repoStarAccounts("example/starred");
+  const january = points.at(-2);
+  assert.equal(january.sampled, 40);
+  assert.equal(january.share, 0.75);
+  assert.equal(january.stars, 41);
 });
