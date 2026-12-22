@@ -148,7 +148,7 @@ export function releaseHeadline({ median_days_between: median, releases, only_pr
   const latest = `the latest ${plural(ago, "day")} before the end of the data`;
   return median === null
     ? `<p class="headline"><strong>${plural(releases.length, kind + " day")}</strong> in 24 months, ${latest}</p>`
-    : `<p class="headline"><strong>${median < 1.5 ? "Every day" : `Every ${Math.round(median)} days`}</strong> a new ${kind} by the median, ${latest}</p>`;
+    : `<p class="headline"><strong>${plural(Math.max(1, Math.round(median)), "day")}</strong> between ${kind}s by the median, ${latest}</p>`;
 }
 
 /** The latest releases with the time and merged work since the one before. */

@@ -269,9 +269,9 @@ test("release texts give the rhythm, the last release and unknown counts", () =>
   const d = { median_days_between: 21.5, releases: [release], only_prereleases: false, end: "2026-03-01 00:00:00" };
   assert.match(
     releaseHeadline(d),
-    /<strong>Every 22 days<\/strong> a new release by the median, the latest 19 days before/
+    /<strong>22 days<\/strong> between releases by the median, the latest 19 days before/
   );
-  assert.match(releaseHeadline({ ...d, median_days_between: 1 }), /Every day/);
+  assert.match(releaseHeadline({ ...d, median_days_between: 1 }), /<strong>1 day<\/strong> between/);
   assert.match(
     releaseHeadline({ ...d, median_days_between: null, only_prereleases: true }),
     /1 pre-release day<\/strong> in 24 months/

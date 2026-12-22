@@ -306,7 +306,7 @@ test("the star check runs on request and compares with all of GitHub", async ({ 
 test("the repository page lists releases with the work between them", async ({ page }) => {
   await page.goto("/#/repo/facebook/react");
   const panel = page.locator("#releases");
-  await expect(panel.locator(".headline")).toContainText("Every 61 days");
+  await expect(panel.locator(".headline")).toContainText("61 days between releases");
   await expect(panel.getByRole("row", { name: /v19\.0\.3, v19\.1\.4, v19\.2\.2 and 2 more/ })).toContainText("6");
   await expect(panel).not.toContainText("rc.1");
 });
