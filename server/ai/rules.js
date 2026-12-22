@@ -95,7 +95,7 @@ const extractOwner = (question) =>
 // How to group by time. "Which day", "per day", "each day" and "daily" all mean one row per day.
 const GROUPS = [
   { match: /hours? of (the )?day|\bper hour\b|\bby hour\b|\bhourly\b/, column: "hour", sql: "toHour(created_at)", adjective: "by hour of the day", cycle: true },
-  { match: /weekdays?|days? of the week/, column: "weekday", sql: "toDayOfWeek(created_at)", adjective: "by weekday (1 is Monday)", cycle: true },
+  { match: /weekdays?|days? of the week/, column: "weekday", sql: "toDayOfWeek(created_at)", adjective: "by weekday", cycle: true, note: " Weekdays run from 1 (Monday) to 7 (Sunday)." },
   { unit: "day", adverb: "daily", column: "day", sql: "toDate(created_at)", adjective: "per day" },
   { unit: "week", adverb: "weekly", column: "week", sql: "toMonday(created_at)", adjective: "per week" },
   { unit: "month", adverb: "monthly", column: "month", sql: "toStartOfMonth(created_at)", adjective: "per month" },
@@ -169,6 +169,11 @@ export function templateSql(question, end) {
   const place =
     (repos.length ? ` in ${repos.join(" and ")}` : owner ? ` in repositories of ${owner}` : "") +
     (actor ? ` by ${actor}` : "");
+  // The title already says what is shown; this says what the numbers rest on.
+  const counted =
+    (m.key === "contributors"
+      ? "People who pushed, or who opened or discussed pull requests or issues. Bots are left out, and the count is approximate."
+      : "Counted from public GitHub events.") + (repos.length ? " Repository names are case-sensitive." : "");
   const value = `${m.value ?? "count()"} AS ${m.key}`;
   const plan = (title, sql, explanation, type, x) => ({
     title: sentence(title),
@@ -197,7 +202,7 @@ export function templateSql(question, end) {
     return plan(
       `${m.label} of ${repos.join(" and ")} ${any.text}`,
       select(`repo_name AS repo, ${value}`, [m.where, ...scope, any.where], `\nGROUP BY repo\nORDER BY ${m.key} DESC`),
-      `${m.label} per repository ${any.text}. Repository names are case-sensitive.`,
+      counted,
       "bar",
       "repo"
     );
@@ -224,7 +229,7 @@ export function templateSql(question, end) {
         [m.where, ...scope, when.where],
         `\nGROUP BY ${bucket.column}\nORDER BY ${full ? `${m.key} DESC\nLIMIT 10` : bucket.column}`
       ),
-      `${m.label}${place} ${bucket.adjective} ${when.text}.${repos.length ? " Repository names are case-sensitive." : ""}`,
+      counted + (bucket.note ?? ""),
       bucket.cycle || full ? "bar" : "line",
       bucket.column
     );
@@ -262,7 +267,7 @@ export function templateSql(question, end) {
     return plan(
       `${m.label}${place || " across GitHub"} ${when.text}`,
       select(value, [m.where, ...scope, when.where]),
-      `Number of ${m.label}${place || " across GitHub"} ${when.text}.${repos.length ? " Repository names are case-sensitive." : ""}`,
+      counted,
       "number",
       ""
     );
@@ -277,7 +282,7 @@ export function templateSql(question, end) {
         [m.where, ...scope, any.where],
         "\nGROUP BY month\nORDER BY month"
       ),
-      `${m.label} per month for ${repos[0]} ${any.text}. Repository names are case-sensitive.`,
+      counted,
       "line",
       "month"
     );

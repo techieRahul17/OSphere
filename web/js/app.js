@@ -852,8 +852,9 @@ function resultBlock(result) {
   if (!result.data?.length) return `<p class="empty">The query ran and returned no rows.</p>`;
   const s = result.statistics || {};
   const only = result.data.length === 1 && result.meta.length === 1 ? result.meta[0].name : null;
+  const label = only?.replace(/^prs_/, "pull_requests_").replaceAll("_", " ");
   const single = only
-    ? `<div class="readout">${typeof result.data[0][only] === "number" ? figure(only, result.data[0][only]) : `<div class="figure"><span class="value">${esc(result.data[0][only])}</span><span class="label">${esc(only)}</span></div>`}</div>`
+    ? `<div class="readout">${typeof result.data[0][only] === "number" ? figure(label, result.data[0][only]) : `<div class="figure"><span class="value">${esc(result.data[0][only])}</span><span class="label">${esc(label)}</span></div>`}</div>`
     : `<div class="chart tall" data-result-chart></div><div class="mt">${dataTable(result.data, result.meta)}</div>`;
   return `${single}
     <div class="stats"><span><b>${s.elapsed !== undefined ? fmt(Math.round(s.elapsed * 1000)) + " ms" : "n/a"}</b> in ClickHouse</span><span><b>${compact(s.rows_read)}</b> rows read</span><span><b>${bytes(s.bytes_read)}</b> scanned</span><span><b>${fmt(result.rows)}</b> rows returned</span>${result.cached ? "<span>served from cache</span>" : ""}</div>`;
