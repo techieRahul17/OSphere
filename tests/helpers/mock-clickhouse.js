@@ -48,7 +48,7 @@ function fixtures(sql, p) {
       { repo_name: "openclaw/openclaw", stars: 7161 },
       { repo_name: KNOWN_REPO, stars: 512 },
     ];
-  if (has("toString(toDate(created_at)) AS d"))
+  if (has("toString(toDate(created_at)) AS d") || has("toString(r.day) AS d"))
     return p.repos.includes("openclaw/openclaw")
       ? DAYS.map((d, i) => ({
           repo_name: "openclaw/openclaw",
@@ -56,7 +56,6 @@ function fixtures(sql, p) {
           stars: 900 + i * 20,
           forks: 240,
           prs: 150,
-          people: 80,
         }))
       : [];
   if (has("repo_name ILIKE")) return [{ name: KNOWN_REPO, stars: 290257 }];

@@ -76,21 +76,22 @@ Every "last N days" is relative to the configured data end (`OSPHERE_DATA_END`, 
 
 ## Configuration
 
-| Variable                                 | Default                       | Purpose                                                |
-| ---------------------------------------- | ----------------------------- | ------------------------------------------------------ |
-| `PORT`, `HOST`                           | `4317`, `0.0.0.0`             | Listen address                                         |
-| `CLICKHOUSE_URL`                         | `https://play.clickhouse.com` | ClickHouse HTTP endpoint                               |
-| `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` | `play`, empty                 | Credentials (use a read-only user)                     |
-| `CLICKHOUSE_DATABASE`                    | `default`                     | Database holding `github_events`                       |
-| `CLICKHOUSE_TIMEOUT_MS`                  | `30000`                       | Per-query timeout                                      |
-| `OSPHERE_DATA_END`                       | `2026-03-01 00:00:00`         | End of every analytics window, or `auto`               |
-| `OSPHERE_AI`                             | `on`                          | Set `off` to always use the built-in rules             |
-| `OSPHERE_AI_MODEL`, `OSPHERE_AI_EFFORT`  | `claude-opus-5-5`, `medium`   | Model settings                                         |
-| `ANTHROPIC_API_KEY`                      | unset                         | Model credentials (or an `ant auth login` profile)     |
-| `OSPHERE_RATE_SQL`, `OSPHERE_RATE_ASK`   | `60`, `20`                    | Requests per client per minute; `0` disables           |
-| `OSPHERE_TRUST_PROXY`                    | `off`                         | Use `X-Forwarded-For` for rate limiting behind a proxy |
-| `OSPHERE_CACHE_TTL_MS`                   | `600000`                      | Response cache lifetime                                |
-| `OSPHERE_LOG_REQUESTS`                   | `on`                          | JSON request log lines on stdout                       |
+| Variable                                 | Default                       | Purpose                                                                                      |
+| ---------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
+| `PORT`, `HOST`                           | `4317`, `0.0.0.0`             | Listen address                                                                               |
+| `CLICKHOUSE_URL`                         | `https://play.clickhouse.com` | ClickHouse HTTP endpoint                                                                     |
+| `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` | `play`, empty                 | Credentials (use a read-only user)                                                           |
+| `CLICKHOUSE_DATABASE`                    | `default`                     | Database holding `github_events`                                                             |
+| `CLICKHOUSE_TIMEOUT_MS`                  | `30000`                       | Per-query timeout                                                                            |
+| `OSPHERE_DATA_END`                       | `2026-03-01 00:00:00`         | End of every analytics window, or `auto`                                                     |
+| `OSPHERE_ROLLUPS`                        | `off`                         | Read trending, compare, star history and flow from the daily rollups. Needs the owned schema |
+| `OSPHERE_AI`                             | `on`                          | Set `off` to always use the built-in rules                                                   |
+| `OSPHERE_AI_MODEL`, `OSPHERE_AI_EFFORT`  | `claude-opus-5-5`, `medium`   | Model settings                                                                               |
+| `ANTHROPIC_API_KEY`                      | unset                         | Model credentials (or an `ant auth login` profile)                                           |
+| `OSPHERE_RATE_SQL`, `OSPHERE_RATE_ASK`   | `60`, `20`                    | Requests per client per minute; `0` disables                                                 |
+| `OSPHERE_TRUST_PROXY`                    | `off`                         | Use `X-Forwarded-For` for rate limiting behind a proxy                                       |
+| `OSPHERE_CACHE_TTL_MS`                   | `600000`                      | Response cache lifetime                                                                      |
+| `OSPHERE_LOG_REQUESTS`                   | `on`                          | JSON request log lines on stdout                                                             |
 
 The loader has its own settings (`OSPHERE_INGEST_*`, `GHARCHIVE_URL`), listed in [ingest.md](ingest.md#set-up-a-cluster).
 

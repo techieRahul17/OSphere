@@ -10,6 +10,7 @@ The first test build of version 0.2: the loader for an owned ClickHouse cluster,
 
 ### Added
 
+- `OSPHERE_ROLLUPS=on` reads trending, compare, star history and monthly flow from the daily rollups on your own cluster. The numbers are the same; CI compares both on a real ClickHouse. See ADR 0008.
 - Coverage monitor (`npm run ingest -- coverage`): compares each event type with its median over the previous 28 days and reports drops. The daily ingest workflow opens an issue when it finds one.
 - Explore opens with the day as a dial: 24 hours around a ring, stacked by event type, readable by pointing, touch or arrow keys.
 - SQL page: a list of the columns people use most, with notes on gaps; selecting one inserts it.
