@@ -12,8 +12,8 @@ Each release ships in three phases, tagged `-alpha.N`, `-beta.N` and `-rc.N`; se
 | Release | Name | Status | Features | P0 | Live |
 | --- | --- | --- | ---: | ---: | ---: |
 | 0.1 | Foundation | released | 25 | 25 | 25 |
-| 0.2 | Data platform | next | 4 | 3 | 0 |
-| 0.3 | Repository intelligence | planned | 7 | 3 | 0 |
+| 0.2 | Data platform | waiting | 4 | 3 | 0 |
+| 0.3 | Repository intelligence | next | 7 | 3 | 0 |
 | 0.4 | Assistant | planned | 5 | 2 | 0 |
 | 0.5 | Discovery and community | planned | 8 | 1 | 0 |
 | 0.6 | Accounts and teams | planned | 5 | 2 | 0 |

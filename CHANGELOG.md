@@ -4,6 +4,10 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.3.0-alpha.1] - 2026-12-23
+
+The first test build of version 0.3: how fast a repository reviews and merges, and how many people it depends on. It also contains everything in 0.2 so far; 0.2 itself waits for a production cluster (docs/roadmap.md).
+
 ### Added
 
 - Repository pages show the bus factor: how few people opened half of the merged pull requests, the share of the top 1, 3 and 5 over two years, and who they are. `GET /api/repo/{owner}/{name}/bus-factor` serves the same.
@@ -91,7 +95,8 @@ The first release: analytics for public GitHub activity on ClickHouse, with the 
 - Analytics windows end on 1 March 2026 because the public dataset's coverage drops after that date. See [ADR 0003](docs/adr/0003-fixed-data-end.md).
 - Merged pull requests are detected with `merged_at`, because the public dataset stopped filling the `merged` flag in 2024.
 
-[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.2.0-beta.1...develop
+[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.3.0-alpha.1...develop
+[0.3.0-alpha.1]: https://github.com/techieRahul17/osphere/compare/v0.2.0-beta.1...v0.3.0-alpha.1
 [0.2.0-beta.1]: https://github.com/techieRahul17/osphere/compare/v0.2.0-alpha.1...v0.2.0-beta.1
 [0.2.0-alpha.1]: https://github.com/techieRahul17/osphere/compare/v0.1.1...v0.2.0-alpha.1
 [0.1.1]: https://github.com/techieRahul17/osphere/compare/v0.1.0...v0.1.1

@@ -986,7 +986,7 @@ function roadmap() {
     <div class="versions">${VERSIONS.map(
       (
         v
-      ) => `<div class="version ${v.status}"><span class="num">${v.id}</span><h3>${esc(v.name)}</h3><span class="state">${v.status === "released" ? `Released as v${v.id}.0` : v.status === "next" ? "In progress" : "Planned"}</span>${versionProgress(v.id)}
+      ) => `<div class="version ${v.status}"><span class="num">${v.id}</span><h3>${esc(v.name)}</h3><span class="state">${v.status === "released" ? `Released as v${v.id}.0` : ({ next: "In progress", waiting: "Waiting for a server" }[v.status] ?? "Planned")}</span>${versionProgress(v.id)}
         <ol>${v.phases.map((p) => `<li>${esc(p.name)}</li>`).join("")}</ol></div>`
     ).join("")}</div>
     <section class="panel">

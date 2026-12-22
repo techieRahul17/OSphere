@@ -548,7 +548,7 @@ export const VERSIONS = [
   {
     id: "0.2",
     name: "Data platform",
-    status: "next",
+    status: "waiting", // built up to phase 2; the rest needs a production cluster
     goal: "Own the data: remove the dependency on the public playground and its coverage gaps.",
     phases: [
       {
@@ -583,7 +583,7 @@ export const VERSIONS = [
   {
     id: "0.3",
     name: "Repository intelligence",
-    status: "planned",
+    status: "next",
     goal: "Answer the questions maintainers and adopters actually ask about project health.",
     phases: [
       { name: "Lifecycle metrics", items: ["Pull request lifecycle", "Bus factor"] },

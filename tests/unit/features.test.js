@@ -47,7 +47,7 @@ test("versions are ordered, have three phases and exit criteria", () => {
       `${v.id} phases list their work`
     );
     assert.ok(v.exit.length > 0, `${v.id} has exit criteria`);
-    assert.ok(["released", "next", "planned"].includes(v.status));
+    assert.ok(["released", "next", "waiting", "planned"].includes(v.status));
   }
   assert.equal(VERSIONS.filter((v) => v.status === "next").length, 1, "exactly one version is next");
 });
