@@ -265,3 +265,12 @@ test("on a phone every page fits the screen and the navigation stays at the bott
   const nav = await page.getByRole("navigation", { name: "Main" }).boundingBox();
   expect(Math.round(nav.y + nav.height)).toBe(812);
 });
+
+test("the repository page shows review and merge times with the sample behind them", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const merge = page.locator("#merge-time");
+  await expect(merge.locator(".headline")).toContainText("14 hours median over the last 12 months");
+  await expect(merge.locator(".caveat")).toContainText("214 of 860 merged pull requests");
+  await expect(merge.getByRole("img")).toHaveAttribute("aria-label", /latest measured median is 7 hours, in 2026-02/);
+  await expect(page.locator("#review-time .headline")).toContainText("3.4 hours");
+});

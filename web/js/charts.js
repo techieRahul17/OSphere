@@ -1,6 +1,7 @@
 // ECharts wrappers in the OSphere style. echarts is loaded globally from /vendor/echarts.min.js.
 /* global echarts */
-import { planChart, describeChart } from "./chartplan.js";
+import { planChart, describeChart, durationAt, durationAxis } from "./chartplan.js";
+import { duration } from "./ui.js";
 
 // Amber is reserved for stars; other series use the cooler hues.
 export const SERIES = ["#6ca6e8", "#4cc2b0", "#a595e6", "#e0707c", "#d6a35c", "#8fa3b8"];
@@ -143,6 +144,56 @@ export function barChart(el, { x, series, horizontal = false, colors }) {
       })),
     },
     describeChart("bar", { x, series })
+  );
+}
+
+/** Median and 90th percentile durations per month on a logarithmic axis, since they often differ a hundredfold. */
+export function durationChart(el, { x, p50, p90, name }) {
+  const { min, max, ticks } = durationAxis([...p50, ...p90]);
+  const at = ticks.map((t) => t.at);
+  const known = p50.map((h, i) => [x[i], h]).filter(([, h]) => h !== null);
+  const line = (label, hours, style) => ({
+    type: "line",
+    name: label,
+    data: hours.map(durationAt),
+    symbolSize: 5,
+    connectNulls: false,
+    ...style,
+  });
+  return mount(
+    el,
+    {
+      // Fixed margins: containLabel does not measure custom tick labels.
+      grid: { left: 64, right: 28, top: 34, bottom: 28 },
+      legend: base.legend,
+      tooltip: {
+        ...base.tooltip,
+        formatter: (items) => {
+          const i = items[0].dataIndex;
+          if (p50[i] === null) return `${x[i]}<br>Too few pull requests to measure`;
+          return `${x[i]}<br>Median <b>${duration(p50[i])}</b><br>90% within <b>${duration(p90[i])}</b>`;
+        },
+      },
+      xAxis: axis("category", { data: x, boundaryGap: false }),
+      yAxis: axis("value", {
+        min,
+        max,
+        axisTick: { show: false, customValues: at },
+        axisLabel: {
+          color: AXIS_TEXT,
+          customValues: at,
+          formatter: (v) => ticks.find((t) => Math.abs(t.at - v) < 1e-6)?.label ?? "",
+        },
+      }),
+      series: [
+        line("Median", p50, { lineStyle: { width: 2.4, color: SERIES[0] }, itemStyle: { color: SERIES[0] } }),
+        line("90th percentile", p90, {
+          lineStyle: { width: 1.6, type: "dashed", color: SERIES[5] },
+          itemStyle: { color: SERIES[5] },
+        }),
+      ],
+    },
+    `${name} per month from ${x[0]} to ${x.at(-1)}. The latest measured median is ${duration(known.at(-1)[1])}, in ${known.at(-1)[0]}.`
   );
 }
 

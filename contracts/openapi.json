@@ -269,6 +269,29 @@
         }
       }
     },
+    "/api/repo/{owner}/{name}/lifecycle": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "repoLifecycle",
+        "summary": "Time to first review and time to merge: medians and 90th percentiles per month for 24 months, and for the last 365 days.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/RepoLifecycle"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/repo/{owner}/{name}/metadata": {
       "get": {
         "tags": ["Repository"],
@@ -695,6 +718,16 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/RepoMetadata"
+            }
+          }
+        }
+      },
+      "RepoLifecycle": {
+        "description": "Pull request lifecycle",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RepoLifecycle"
             }
           }
         }
@@ -1651,6 +1684,117 @@
             ]
           }
         }
+      },
+      "RepoLifecycle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "end", "year", "points"],
+        "properties": {
+          "repo": {
+            "$ref": "#/components/schemas/RepoName"
+          },
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "year": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "merged",
+              "merge_sample",
+              "merge_p50_hours",
+              "merge_p90_hours",
+              "review_sample",
+              "review_p50_hours",
+              "review_p90_hours"
+            ],
+            "properties": {
+              "merged": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "merge_sample": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "merge_p50_hours": {
+                "type": ["number", "null"],
+                "minimum": 0,
+                "description": "Null when fewer than 5 pull requests could be measured."
+              },
+              "merge_p90_hours": {
+                "type": ["number", "null"],
+                "minimum": 0,
+                "description": "Null when fewer than 5 pull requests could be measured."
+              },
+              "review_sample": {
+                "$ref": "#/components/schemas/Count"
+              },
+              "review_p50_hours": {
+                "type": ["number", "null"],
+                "minimum": 0,
+                "description": "Null when fewer than 5 pull requests could be measured."
+              },
+              "review_p90_hours": {
+                "type": ["number", "null"],
+                "minimum": 0,
+                "description": "Null when fewer than 5 pull requests could be measured."
+              }
+            }
+          },
+          "points": {
+            "type": "array",
+            "minItems": 24,
+            "maxItems": 24,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "month",
+                "merged",
+                "merge_sample",
+                "merge_p50_hours",
+                "merge_p90_hours",
+                "review_sample",
+                "review_p50_hours",
+                "review_p90_hours"
+              ],
+              "properties": {
+                "month": {
+                  "$ref": "#/components/schemas/Day"
+                },
+                "merged": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "merge_sample": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "merge_p50_hours": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "description": "Null when fewer than 5 pull requests could be measured."
+                },
+                "merge_p90_hours": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "description": "Null when fewer than 5 pull requests could be measured."
+                },
+                "review_sample": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "review_p50_hours": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "description": "Null when fewer than 5 pull requests could be measured."
+                },
+                "review_p90_hours": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "description": "Null when fewer than 5 pull requests could be measured."
+                }
+              }
+            }
+          }
+        },
+        "description": "`merged` counts merges by people; the samples count those whose opening is also in the source."
       }
     }
   }

@@ -33,7 +33,7 @@ export function templateSql(question, end) {
        countIf(event_type = 'PushEvent') AS pushes,
        countIf(event_type IN ('PullRequestReviewEvent', 'PullRequestReviewCommentEvent')) AS reviews
 FROM github_events
-WHERE repo_name = '${repo}' AND actor_login NOT LIKE '%[bot]'
+WHERE repo_name = '${repo}' AND actor_login NOT LIKE '%[bot]' AND actor_login != 'Copilot'
   AND created_at >= toDateTime('${end}') - INTERVAL 365 DAY AND created_at < toDateTime('${end}')
 GROUP BY developer
 ORDER BY prs_opened DESC
@@ -93,7 +93,7 @@ LIMIT 20`,
       title: `Most active developers in ${span}`,
       sql: `SELECT actor_login AS developer, count() AS prs_opened, uniq(repo_name) AS repos
 FROM github_events
-WHERE event_type = 'PullRequestEvent' AND action = 'opened' AND actor_login NOT LIKE '%[bot]' AND ${win}
+WHERE event_type = 'PullRequestEvent' AND action = 'opened' AND actor_login NOT LIKE '%[bot]' AND actor_login != 'Copilot' AND ${win}
 GROUP BY developer
 ORDER BY prs_opened DESC
 LIMIT 20`,

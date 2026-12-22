@@ -111,6 +111,17 @@ describe("repository", () => {
     assert.equal(body.redirect, undefined);
   });
 
+  test("lifecycle keeps every month, and hides medians of small samples", async () => {
+    const { body } = await json(await app.get(base + "/lifecycle"));
+    assert.equal(body.points.length, 24);
+    assert.equal(body.points.at(-1).month, "2026-02-01");
+    assert.equal(body.points.at(-1).merge_p50_hours, 7);
+    const october = body.points.find((p) => p.month === "2025-10-01");
+    assert.equal(october.merge_sample, 3);
+    assert.equal(october.merge_p50_hours, null);
+    assert.equal(body.year.merged, 860);
+  });
+
   test("stars, flow, heatmap and contributors", async () => {
     assert.equal((await json(await app.get(base + "/stars"))).body.points.length, 5);
     assert.equal((await json(await app.get(base + "/flow"))).body.points[0].prs_merged, 130);

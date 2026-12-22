@@ -16,6 +16,8 @@ import {
   installAvatarFallback,
   repoName,
   repoFacts,
+  lifecycleHeadline,
+  lifecycleSample,
   sparkline,
   figure,
   countUp,
@@ -25,7 +27,18 @@ import {
   highlightSql,
   toast,
 } from "./ui.js";
-import { lineChart, barChart, starHistory, heatmap, donut, autoChart, disposeAll, SERIES, STAR } from "./charts.js";
+import {
+  lineChart,
+  barChart,
+  durationChart,
+  starHistory,
+  heatmap,
+  donut,
+  autoChart,
+  disposeAll,
+  SERIES,
+  STAR,
+} from "./charts.js";
 import { mergeGapNote, chartMarks } from "./datanotes.js";
 import { DIAL, dialData, dialSvg, dialText, hourLabel, polar } from "./dial.js";
 import { COLUMNS } from "./schema.js";
@@ -318,6 +331,10 @@ async function repository(owner, name) {
       ${panel("flow", "Pull requests and issues", "Opened against merged or closed, last 24 months", `<div class="chart">${loading(300)}</div>`)}
       ${panel("heat", "When contributions happen", "Weekday and hour in UTC, last 12 months", `<div class="chart">${loading(300)}</div>`)}
     </div>
+    <div class="grid cols-2 mt">
+      ${panel("review-time", "Time to first review", "From opening to the first review by another person", loading(300))}
+      ${panel("merge-time", "Time to merge", "From opening to merge", loading(300))}
+    </div>
     <div class="mt">${panel("contributors", "Top contributors", "Last 12 months, automation accounts excluded", loading(300))}</div>`;
 
   let o;
@@ -390,6 +407,31 @@ async function repository(owner, name) {
     },
     t
   );
+  const lifecycle = api(base + "/lifecycle");
+  for (const [sel, kind, name] of [
+    ["#review-time", "review", "Time to first review"],
+    ["#merge-time", "merge", "Time to merge"],
+  ]) {
+    const p50 = `${kind}_p50_hours`;
+    fill(
+      sel,
+      lifecycle,
+      (d) => {
+        if (!d.points.some((p) => p[p50] !== null))
+          return ($(sel).innerHTML =
+            `<p class="empty">No month in the last 24 has at least 5 pull requests to measure.</p>`);
+        $(sel).innerHTML =
+          `${lifecycleHeadline(d.year, kind)}<div class="chart"></div><p class="caveat">${esc(lifecycleSample(d.year, kind))}</p>`;
+        durationChart($(`${sel} .chart`), {
+          x: d.points.map((p) => p.month.slice(0, 7)),
+          p50: d.points.map((p) => p[p50]),
+          p90: d.points.map((p) => p[`${kind}_p90_hours`]),
+          name,
+        });
+      },
+      t
+    );
+  }
   fill(
     "#heat",
     api(base + "/heatmap"),

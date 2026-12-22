@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { planChart, isNumericType, isTemporalType, describeChart } from "../../web/js/chartplan.js";
+import {
+  planChart,
+  isNumericType,
+  isTemporalType,
+  describeChart,
+  durationAt,
+  durationAxis,
+} from "../../web/js/chartplan.js";
 
 const meta = (...pairs) => pairs.map(([name, type]) => ({ name, type }));
 
@@ -101,4 +108,16 @@ test("describeChart handles empty data without throwing", () => {
   assert.equal(describeChart("heatmap", []), "Activity heatmap: no activity.");
   assert.equal(describeChart("donut", []), "Breakdown: no data.");
   assert.equal(describeChart("bar", undefined), "Chart: no data.");
+});
+
+test("the duration axis encloses the data between round ticks", () => {
+  const labels = (hours) => durationAxis(hours).ticks.map((t) => t.label);
+  assert.deepEqual(labels([5, null, 200]), ["1 hour", "1 day", "1 week", "1 month"]);
+  assert.deepEqual(labels([0, 0]), ["1 min", "10 min"]);
+  assert.deepEqual(labels([24, 24]), ["1 day", "1 week"]);
+  assert.equal(labels([1e6]).at(-1), "10 years");
+  const { min, max } = durationAxis([5, 200]);
+  assert.ok(min <= durationAt(5) && durationAt(200) <= max);
+  assert.equal(durationAt(null), null);
+  assert.ok(Number.isFinite(durationAt(0)));
 });

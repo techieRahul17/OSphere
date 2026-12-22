@@ -197,6 +197,7 @@ export function createApp() {
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/flow$/, (m) => Q.repoFlow(repoParam(m[1], m[2]))],
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/heatmap$/, (m) => Q.repoHeatmap(repoParam(m[1], m[2]))],
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/contributors$/, (m) => Q.repoContributors(repoParam(m[1], m[2]))],
+    ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/lifecycle$/, (m) => Q.repoLifecycle(repoParam(m[1], m[2]))],
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/metadata$/, (m) => repoMetadata(repoParam(m[1], m[2]))],
     [
       "POST",
@@ -401,6 +402,7 @@ export const API_ROUTES = [
   { method: "GET", path: "/api/repo/{owner}/{name}/flow" },
   { method: "GET", path: "/api/repo/{owner}/{name}/heatmap" },
   { method: "GET", path: "/api/repo/{owner}/{name}/contributors" },
+  { method: "GET", path: "/api/repo/{owner}/{name}/lifecycle" },
   { method: "GET", path: "/api/repo/{owner}/{name}/metadata" },
   { method: "POST", path: "/api/repo/{owner}/{name}/brief" },
   { method: "GET", path: "/api/compare" },

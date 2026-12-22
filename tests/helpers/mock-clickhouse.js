@@ -94,6 +94,20 @@ function fixtures(sql, p) {
     ];
   if (has("ORDER BY prs * 3")) return [{ login: KNOWN_DEV, prs: 40, pushes: 12, reviews: 300, comments: 220 }];
 
+  if (has("GROUP BY kind, bucket")) {
+    if (p.repo !== KNOWN_REPO) return [];
+    const row = (kind, bucket, total, sample, p50, p90) => ({ kind, bucket, total, sample, p50, p90 });
+    return [
+      ...MONTHS.slice(2).flatMap((m, i) => [
+        row("merge", m, 40, 20 + i, 5 + i, 200),
+        row("review", m, 15, 15, 1.5, 30),
+      ]),
+      row("merge", "2025-10-01", 4, 3, 1, 2),
+      row("merge", "year", 860, 214, 14.3, 160),
+      row("review", "year", 120, 120, 3.4, 48),
+    ];
+  }
+
   // Compare
   if (has("GROUP BY repo_name, month"))
     return p.repos.flatMap((repo, i) => MONTHS.map((month) => ({ repo_name: repo, month, stars: 100 * (i + 1) })));

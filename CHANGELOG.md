@@ -6,7 +6,12 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Added
 
+- Repository pages show the time to first review and the time to merge: median and 90th percentile per month, with the number of pull requests they rest on. `GET /api/repo/{owner}/{name}/lifecycle` serves the same.
 - Repository pages show the description, language, license, topics and current star count from GitHub, and the new address of a repository that moved. `GET /api/repo/{owner}/{name}/metadata` serves the same. Set `OSPHERE_GITHUB_TOKEN` for more than 60 lookups an hour, or `OSPHERE_GITHUB=off` to disable it.
+
+### Fixed
+
+- Rankings of people no longer include the `Copilot` account, which the automation filter missed.
 
 ## [0.2.0-beta.1] - 2026-12-22
 

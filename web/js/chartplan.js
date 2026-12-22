@@ -74,3 +74,37 @@ export function describeChart(kind, data) {
   }
   return `Bar chart of ${series.map((s) => s.name).join(", ")} for ${x.length} categories, from ${x[0]} to ${x.at(-1)}.`;
 }
+
+const TICKS = [
+  [1 / 60, "1 min"],
+  [1 / 6, "10 min"],
+  [1, "1 hour"],
+  [24, "1 day"],
+  [168, "1 week"],
+  [730, "1 month"],
+  [8760, "1 year"],
+  [87600, "10 years"],
+];
+
+/**
+ * A time axis for durations from minutes to years. Values are drawn as log10(hours); the ticks sit at round
+ * durations that enclose the data.
+ * @param {(number | null)[]} hours
+ * @returns {{ min: number, max: number, ticks: { at: number, label: string }[] }}
+ */
+export function durationAxis(hours) {
+  const known = hours.filter((h) => h !== null).map((h) => Math.max(h, TICKS[0][0]));
+  const low = Math.min(...known);
+  const high = Math.max(...known);
+  let first = TICKS.findLastIndex(([h]) => h <= low);
+  let last = TICKS.findIndex(([h]) => h >= high);
+  if (first < 0) first = 0;
+  if (last < 0) last = TICKS.length - 1;
+  if (first === last) last = Math.min(last + 1, TICKS.length - 1);
+  if (first === last) first--;
+  const ticks = TICKS.slice(first, last + 1).map(([h, label]) => ({ at: Math.log10(h), label }));
+  return { min: ticks[0].at, max: ticks.at(-1).at, ticks };
+}
+
+/** Position of a duration on that axis; null stays a gap in the line. */
+export const durationAt = (hours) => (hours === null ? null : Math.log10(Math.max(hours, TICKS[0][0])));

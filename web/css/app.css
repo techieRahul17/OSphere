@@ -1022,6 +1022,15 @@ tbody tr:last-child td {
     gap: 4px;
   }
 }
+.headline {
+  margin: 0 0 12px;
+  color: var(--text-2);
+}
+.headline strong {
+  margin-right: 4px;
+  color: var(--text);
+  font: 600 26px/1.1 var(--figures);
+}
 .caveat {
   margin: 10px 0 0;
   max-width: 75ch;

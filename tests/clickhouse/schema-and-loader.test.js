@@ -164,6 +164,7 @@ test("every catalog query runs on the owned schema", { skip }, async () => {
       "/api/repo/example/app/stars",
       "/api/repo/example/app/flow",
       "/api/repo/example/app/heatmap",
+      "/api/repo/example/app/lifecycle",
       "/api/repo/example/app/contributors",
       "/api/developer/ana-dev",
       "/api/compare?repos=example/app,example/other",
@@ -177,4 +178,54 @@ test("every catalog query runs on the owned schema", { skip }, async () => {
   } finally {
     await new Promise((r) => app.close(r));
   }
+});
+
+/** Writes events with only the fields the pull request metrics read. */
+const addEvents = (repo, events) =>
+  admin.insert(
+    "github_events",
+    events.map(([created_at, event_type, action, number, actor_login]) => ({
+      file_time: created_at.slice(0, 13) + ":00:00",
+      created_at,
+      event_type,
+      action,
+      number,
+      actor_login,
+      repo_name: repo,
+    }))
+  );
+
+test("the lifecycle measures known timelines exactly", { skip }, async () => {
+  const { repoLifecycle } = await import("../../server/queries.js");
+  const events = [];
+  // Pull requests 1 to 5: opened at 00:00, reviewed after n hours, merged after 2n hours.
+  for (let n = 1; n <= 5; n++) {
+    events.push(
+      ["2026-01-10 00:00:00", "PullRequestEvent", "opened", n, `author-${n}`],
+      ["2026-01-10 00:10:00", "PullRequestReviewEvent", "created", n, `author-${n}`], // own review
+      ["2026-01-10 00:20:00", "PullRequestReviewEvent", "created", n, "Copilot"], // automation
+      [`2026-01-10 0${n}:00:00`, "PullRequestReviewCommentEvent", "created", n, "reviewer"],
+      [`2026-01-10 0${n}:30:00`, "PullRequestReviewEvent", "created", n, "second-reviewer"],
+      [`2026-01-10 ${String(2 * n).padStart(2, "0")}:00:00`, "PullRequestEvent", "merged", n, "merger"]
+    );
+  }
+  events.push(
+    ["2026-01-11 00:00:00", "PullRequestEvent", "merged", 6, "merger"], // its opening is missing
+    ["2026-01-11 00:00:00", "PullRequestEvent", "opened", 7, "dependabot[bot]"],
+    ["2026-01-11 01:00:00", "PullRequestEvent", "merged", 7, "merger"]
+  );
+  await addEvents("example/timeline", events);
+  const { points, year } = await repoLifecycle("example/timeline");
+  const { month, ...january } = points.at(-2);
+  assert.equal(month, "2026-01-01");
+  assert.deepEqual(january, {
+    merged: 6,
+    merge_sample: 5,
+    merge_p50_hours: 6,
+    merge_p90_hours: 10,
+    review_sample: 5,
+    review_p50_hours: 3,
+    review_p90_hours: 5,
+  });
+  assert.deepEqual(year, january);
 });

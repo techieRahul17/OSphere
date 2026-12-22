@@ -82,6 +82,35 @@ export function repoName(repo) {
 }
 
 /** Inline SVG sparkline. */
+/** Hours in the largest unit that reads well: 0.4 -> "24 minutes", 30 -> "30 hours", 200 -> "8 days". */
+export function duration(hours) {
+  const say = (v, unit) => {
+    const rounded = v < 10 ? Number(v.toFixed(1)) : Math.round(v);
+    return `${rounded} ${unit}${rounded === 1 ? "" : "s"}`;
+  };
+  if (hours < 1) return say(Math.max(1, Math.round(hours * 60)), "minute");
+  if (hours < 48) return say(hours, "hour");
+  const days = hours / 24;
+  if (days < 21) return say(Math.round(days), "day");
+  if (days < 61) return say(Math.round(days / 7), "week");
+  if (days < 548) return say(Math.round(days / 30.4), "month");
+  return say(days / 365, "year");
+}
+
+/** The sentence above a lifecycle chart. `kind` is "merge" or "review"; "" without a yearly figure. */
+export function lifecycleHeadline(year, kind) {
+  const p50 = year[`${kind}_p50_hours`];
+  if (p50 === null) return "";
+  return `<p class="headline"><strong>${esc(duration(p50))}</strong> median over the last 12 months, 90% within ${esc(duration(year[`${kind}_p90_hours`]))}</p>`;
+}
+
+/** What the figures rest on. The feed has lost events since mid-2025, so the sample is part of the answer. */
+export function lifecycleSample(year, kind) {
+  return kind === "merge"
+    ? `Measured on ${fmt(year.merge_sample)} of ${fmt(year.merged)} merged pull requests in 12 months: those whose opening is also in the source.`
+    : `Measured on ${fmt(year.review_sample)} pull requests in 12 months. Reviews by the author or by automation do not count. The source misses some reviews since mid-2025, so recent times can read too long.`;
+}
+
 /** The facts line on a repository page, from /api/repo/{owner}/{name}/metadata. Empty when GitHub gave nothing. */
 export function repoFacts({ repo, as_of, metadata: m }) {
   if (!m) return "";

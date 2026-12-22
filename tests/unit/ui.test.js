@@ -16,6 +16,9 @@ import {
   repoName,
   sparkline,
   repoFacts,
+  duration,
+  lifecycleHeadline,
+  lifecycleSample,
   figure,
   miniMarkdown,
   highlightSql,
@@ -142,4 +145,26 @@ test("repository facts escape GitHub's text, name a new address and disappear wi
   assert.doesNotMatch(html, /null/);
   assert.doesNotMatch(repoFacts({ repo: "React/React", as_of: "2026-12-22", metadata }), /Now at/);
   assert.equal(repoFacts({ repo: "a/b", as_of: null, metadata: null }), "");
+});
+
+test("durations use the largest unit that reads well", () => {
+  const cases = [
+    [0, "1 minute"],
+    [0.4, "24 minutes"],
+    [1, "1 hour"],
+    [3.44, "3.4 hours"],
+    [30, "30 hours"],
+    [200, "8 days"],
+    [24 * 30, "4 weeks"],
+    [2163, "3 months"],
+    [24 * 730, "2 years"],
+  ];
+  for (const [hours, text] of cases) assert.equal(duration(hours), text);
+});
+
+test("lifecycle text states its sample and stays empty without a yearly median", () => {
+  const year = { merged: 860, merge_sample: 214, merge_p50_hours: 14.3, merge_p90_hours: 160, review_p50_hours: null };
+  assert.match(lifecycleHeadline(year, "merge"), /14 hours<\/strong> median .* 90% within 7 days/);
+  assert.equal(lifecycleHeadline(year, "review"), "");
+  assert.match(lifecycleSample(year, "merge"), /214 of 860 merged pull requests/);
 });

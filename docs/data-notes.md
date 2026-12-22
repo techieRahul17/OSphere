@@ -50,6 +50,18 @@ From 2025-10-09, pull request and push events carry only identifiers. These colu
 
 Issue events, issue comments, reviews, releases and stars still carry their full payloads. OSphere does not show pull request titles or push sizes, so no page is affected; questions to the assistant that rely on these columns will return zero for recent periods. Restoring them needs the GitHub API, planned as metadata enrichment in version 0.2.
 
+## Missing pull request events from mid-2025
+
+The feed has dropped single events since about June 2025, so the opening, reviews and merge of one pull request are not always all there. Share of merged pull requests whose opening is also in the source:
+
+| Repository              | March 2025 | June 2025 | September 2025 | February 2026 |
+| ----------------------- | ---------- | --------- | -------------- | ------------- |
+| `kubernetes/kubernetes` | 90%        | 60%       | 58%            | 24%           |
+| `microsoft/vscode`      | 90%        | 59%       | 49%            | 26%           |
+| `rust-lang/rust`        | 90%        | 60%       | 55%            | 28%           |
+
+Lifecycle figures match events by pull request number. They count only pull requests with both ends recorded, state that sample next to the figure, and give no median below 5. Losing events evenly does not move a median of merge times much. It does lengthen the time to first review, because a later review is measured when the first is missing.
+
 ## Event volume from March 2026
 
 GitHub's public event feed, and so GH Archive, carries far less from March 2026. The ClickHouse playground matches GH Archive exactly for the hours checked, so the loss is upstream and an owned copy of GH Archive does not recover it.
@@ -66,4 +78,4 @@ Restoring complete counts for recent periods needs a different source, such as t
 
 ## Automation accounts
 
-Bots open a large share of pull requests (`dependabot` alone about 100,000 a week). Rankings of people exclude accounts ending in `[bot]`. Totals such as "pull requests opened" include them, as GitHub does.
+Bots open a large share of pull requests (`dependabot` alone about 100,000 a week). Rankings of people and lifecycle figures exclude accounts ending in `[bot]` or `-bot`, and `Copilot`, which has no such suffix but gave about 59,000 reviews in the last nine days of February 2026. Totals such as "pull requests opened" include them, as GitHub does.

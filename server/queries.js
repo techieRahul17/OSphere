@@ -2,8 +2,10 @@
 import { query } from "./clickhouse.js";
 import { config } from "./config.js";
 
-const BOT_FILTER =
-  "actor_login NOT LIKE '%[bot]' AND actor_login NOT ILIKE '%-bot' AND actor_login NOT IN ('robot-clickhouse', 'dependabot', 'renovate')";
+/** True for accounts that are people, as far as the name tells. Copilot reviews and opens pull requests without a "[bot]" suffix. */
+const isPerson = (column) =>
+  `${column} NOT LIKE '%[bot]' AND ${column} NOT ILIKE '%-bot' AND ${column} NOT IN ('robot-clickhouse', 'dependabot', 'renovate', 'Copilot')`;
+const BOT_FILTER = isPerson("actor_login");
 const CONTRIB_EVENTS =
   "('PushEvent','PullRequestEvent','IssuesEvent','IssueCommentEvent','PullRequestReviewEvent','PullRequestReviewCommentEvent')";
 
@@ -337,6 +339,77 @@ export async function repoContributors(repo) {
       comments: n(c.comments),
     })),
   };
+}
+
+/**
+ * One row per pull request of a repository: who opened it, and when it was opened, first reviewed by another
+ * person, and merged. Events are matched by number. Times are 1970 when the feed has no such event, which is
+ * common since mid-2025 (docs/data-notes.md), so callers must check for them.
+ */
+const PULL_REQUESTS = `
+  SELECT number,
+         argMinIf(actor_login, created_at, event_type = 'PullRequestEvent' AND action = 'opened') AS author,
+         minIf(created_at, event_type = 'PullRequestEvent' AND action = 'opened') AS opened_time,
+         minIf(created_at, event_type = 'PullRequestEvent' AND ${MERGED_PR}) AS merged_time,
+         arraySort(groupArrayIf((created_at, actor_login), event_type != 'PullRequestEvent' AND ${BOT_FILTER})) AS reviews,
+         arrayFirst(r -> r.2 != author, reviews).1 AS reviewed_time
+  FROM github_events
+  WHERE event_type IN ('PullRequestEvent', 'PullRequestReviewEvent', 'PullRequestReviewCommentEvent')
+    AND repo_name = {repo:String} AND created_at < {end:DateTime}
+  GROUP BY number`;
+const SEEN = "> toDateTime(86400)";
+
+/** Fewer pull requests than this give no median: one slow review would decide it. */
+export const MIN_LIFECYCLE_SAMPLE = 5;
+
+/** First day of each of the last `count` months that have data before `end`, oldest first. */
+export function monthsBefore(end, count) {
+  const last = new Date(Date.parse(end.replace(" ", "T") + "Z") - 1000);
+  return Array.from({ length: count }, (_, i) =>
+    new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth() - (count - 1 - i), 1)).toISOString().slice(0, 10)
+  );
+}
+
+/** Time to first review and time to merge, counted in the month the review or merge happened. */
+export async function repoLifecycle(repo) {
+  const end = await dataEnd();
+  const months = monthsBefore(end, 24);
+  const r = await query(
+    `SELECT kind, bucket, count() AS total, countIf(hours >= 0) AS sample,
+            quantileExactIf(0.5)(hours, hours >= 0) AS p50, quantileExactIf(0.9)(hours, hours >= 0) AS p90
+     FROM (
+       SELECT step.1 AS kind, step.2 AS happened, step.3 AS hours,
+              arrayJoin(if(happened >= {end:DateTime} - INTERVAL 365 DAY,
+                           [toString(toStartOfMonth(happened)), 'year'], [toString(toStartOfMonth(happened))])) AS bucket
+       FROM (
+         SELECT arrayJoin([
+                  ('merge', merged_time, if(opened_time ${SEEN}, dateDiff('second', opened_time, merged_time) / 3600, -1)),
+                  ('review', reviewed_time, if(opened_time ${SEEN}, dateDiff('second', opened_time, reviewed_time) / 3600, -1))
+                ]) AS step
+         FROM (${PULL_REQUESTS})
+         WHERE ${isPerson("author")}
+       )
+       WHERE happened >= {from:DateTime} AND happened < {end:DateTime}
+     )
+     GROUP BY kind, bucket`,
+    { repo, end, from: `${months[0]} 00:00:00` }
+  );
+  const rows = new Map(r.data.map((row) => [`${row.kind} ${row.bucket}`, row]));
+  const hours = (row, key) => (n(row.sample) >= MIN_LIFECYCLE_SAMPLE ? Number(n(row[key]).toFixed(2)) : null);
+  const summary = (bucket) => {
+    const merge = rows.get(`merge ${bucket}`) || {};
+    const review = rows.get(`review ${bucket}`) || {};
+    return {
+      merged: n(merge.total),
+      merge_sample: n(merge.sample),
+      merge_p50_hours: hours(merge, "p50"),
+      merge_p90_hours: hours(merge, "p90"),
+      review_sample: n(review.sample),
+      review_p50_hours: hours(review, "p50"),
+      review_p90_hours: hours(review, "p90"),
+    };
+  };
+  return { repo, end, year: summary("year"), points: months.map((month) => ({ month, ...summary(month) })) };
 }
 
 export async function compare(repos, { rollups = config.rollups } = {}) {

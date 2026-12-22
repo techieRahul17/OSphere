@@ -79,7 +79,7 @@ Rules:
   created_at >= toDateTime('${end}') - INTERVAL N DAY AND created_at < toDateTime('${end}'). Never use now() or today().
 - Stars = count of WatchEvent. Opened PRs = PullRequestEvent with action = 'opened'.
   Merged PRs = PullRequestEvent with (action = 'merged' OR (action = 'closed' AND (merged = 1 OR merged_at > toDateTime(86400)))).
-- Exclude bots when ranking people: actor_login NOT LIKE '%[bot]'.
+- Exclude bots when ranking people: actor_login NOT LIKE '%[bot]' AND actor_login != 'Copilot'.
 - Always filter on event_type when you can (it is the first column of the sort key), and bound time ranges for heavy scans.
 - Return at most 100 rows (add LIMIT). Give columns readable snake_case aliases.
 - For time series, put the time bucket first (toStartOfMonth / toStartOfWeek / toDate) and ORDER BY it ascending.
