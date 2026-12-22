@@ -111,6 +111,24 @@ describe("repository", () => {
     assert.equal(body.redirect, undefined);
   });
 
+  test("releases are listed by day with the work since the one before", async () => {
+    const { body } = await json(await app.get(base + "/releases"));
+    assert.equal(body.points.length, 24);
+    assert.deepEqual(body.points.at(-3), { month: "2025-12-01", stable_days: 2, prerelease_days: 0 });
+    assert.deepEqual(body.points.at(-2), { month: "2026-01-01", stable_days: 0, prerelease_days: 1 });
+    assert.equal(body.only_prereleases, false);
+    assert.equal(body.median_days_between, 61);
+    assert.deepEqual(
+      body.releases.map((r) => [r.day, r.tag_count, r.days_since_previous, r.merged_since_previous]),
+      [
+        ["2026-02-10", 1, 61, 40],
+        ["2025-12-11", 5, 8, 6],
+        ["2025-12-03", 1, 128, null], // covers the weeks without merge data
+        ["2025-07-28", 1, null, null],
+      ]
+    );
+  });
+
   test("health averages the parts that have data and shows its inputs and query", async () => {
     const { body } = await json(await app.get(base + "/health"));
     assert.deepEqual(

@@ -361,6 +361,29 @@
         }
       }
     },
+    "/api/repo/{owner}/{name}/releases": {
+      "get": {
+        "tags": ["Repository"],
+        "operationId": "repoReleases",
+        "summary": "Release days per month for 24 months, and the 10 latest releases with the pull requests merged since the one before. Tags published on one day count as one release.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Owner"
+          },
+          {
+            "$ref": "#/components/parameters/Name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/RepoReleases"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/repo/{owner}/{name}/metadata": {
       "get": {
         "tags": ["Repository"],
@@ -827,6 +850,16 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/RepoStarAccounts"
+            }
+          }
+        }
+      },
+      "RepoReleases": {
+        "description": "Release days per month for 24 months, and the 10 latest releases with the pull requests merged since the one before",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RepoReleases"
             }
           }
         }
@@ -2142,6 +2175,82 @@
                 "unusual": {
                   "type": "boolean",
                   "description": "At least 30 sampled accounts, a share of 25% or more, and at least 4 times the GitHub share. Not proof that stars were bought."
+                }
+              }
+            }
+          }
+        }
+      },
+      "RepoReleases": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "end", "only_prereleases", "points", "median_days_between", "releases"],
+        "properties": {
+          "repo": {
+            "$ref": "#/components/schemas/RepoName"
+          },
+          "end": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "only_prereleases": {
+            "type": "boolean",
+            "description": "True when every release is a pre-release by its tag; the list then shows those."
+          },
+          "points": {
+            "type": "array",
+            "minItems": 24,
+            "maxItems": 24,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["month", "stable_days", "prerelease_days"],
+              "properties": {
+                "month": {
+                  "$ref": "#/components/schemas/Day"
+                },
+                "stable_days": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "prerelease_days": {
+                  "$ref": "#/components/schemas/Count"
+                }
+              }
+            }
+          },
+          "median_days_between": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "description": "Null with fewer than 4 releases."
+          },
+          "releases": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["day", "tags", "tag_count", "days_since_previous", "merged_since_previous"],
+              "properties": {
+                "day": {
+                  "$ref": "#/components/schemas/Day"
+                },
+                "tags": {
+                  "type": "array",
+                  "maxItems": 3,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "tag_count": {
+                  "$ref": "#/components/schemas/Count"
+                },
+                "days_since_previous": {
+                  "type": ["integer", "null"],
+                  "minimum": 0
+                },
+                "merged_since_previous": {
+                  "type": ["integer", "null"],
+                  "minimum": 0,
+                  "description": "Null for the oldest release, and when the interval touches the weeks without merge data in 2025."
                 }
               }
             }

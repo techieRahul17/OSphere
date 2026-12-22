@@ -654,6 +654,74 @@ export async function repoStarAccounts(repo) {
   };
 }
 
+/** Tags such as v2.0.0-rc.1, 5.3.0-dev.20260101 or nightly-2026-01-01. GitHub's own flag is not in the source. */
+const PRERELEASE =
+  "match(tag, '(?i)(^|[-._])(alpha|beta|rc|canary|next|dev|nightly|preview|pre|insiders?|snapshot|experimental)([-._0-9]|$)')";
+
+/**
+ * Releases of the last 24 months: release days per month, and the latest releases with the pull requests merged
+ * since the one before. Tags published on one day are one release, because monorepos publish many at once.
+ */
+export async function repoReleases(repo) {
+  const end = await dataEnd();
+  const months = monthsBefore(end, 24);
+  const params = { repo, end, from: `${months[0]} 00:00:00` };
+  const [releases, merges] = await Promise.all([
+    query(
+      `SELECT toString(toDate(created_at)) AS day, ${PRERELEASE} AS prerelease, uniqExact(tag) AS tag_count,
+              arraySlice(arraySort(groupUniqArray(tag)), 1, 3) AS tags
+       FROM (SELECT created_at, release_tag_name AS tag FROM github_events
+             WHERE event_type = 'ReleaseEvent' AND repo_name = {repo:String}
+               AND created_at >= {from:DateTime} AND created_at < {end:DateTime})
+       GROUP BY day, prerelease ORDER BY day`,
+      params
+    ),
+    query(
+      `SELECT toString(toDate(created_at)) AS day, uniqExact(number) AS merged_that_day
+       FROM github_events
+       WHERE event_type = 'PullRequestEvent' AND repo_name = {repo:String} AND ${MERGED_PR}
+         AND created_at >= {from:DateTime} AND created_at < {end:DateTime}
+       GROUP BY day ORDER BY day`,
+      params
+    ),
+  ]);
+  const rows = releases.data.map((r) => ({ ...r, prerelease: Boolean(n(r.prerelease)) }));
+  const points = months.map((month) => {
+    const days = (pre) => rows.filter((r) => r.prerelease === pre && r.day.startsWith(month.slice(0, 7))).length;
+    return { month, stable_days: days(false), prerelease_days: days(true) };
+  });
+  // Projects that only publish pre-releases are shown by those.
+  const only_prereleases = rows.length > 0 && rows.every((r) => r.prerelease);
+  const listed = only_prereleases ? rows : rows.filter((r) => !r.prerelease);
+  return { repo, end, only_prereleases, points, ...releaseIntervals(listed, merges.data) };
+}
+
+/** Days and merged pull requests between consecutive releases, newest first. `merges` has one row per day. */
+export function releaseIntervals(releases, merges) {
+  const all = releases.map((r, i) => {
+    const previous = releases[i - 1]?.day;
+    const days = previous ? Math.round((Date.parse(r.day) - Date.parse(previous)) / 86400e3) : null;
+    // The source has no merges in these weeks, so a count that touches them would be wrong.
+    const complete = previous && !(r.day >= MERGE_GAP.from && previous < MERGE_GAP.to);
+    return {
+      day: r.day,
+      tags: r.tags,
+      tag_count: n(r.tag_count),
+      days_since_previous: days,
+      merged_since_previous: complete
+        ? merges.filter((m) => m.day > previous && m.day <= r.day).reduce((sum, m) => sum + n(m.merged_that_day), 0)
+        : null,
+    };
+  });
+  const gaps = all
+    .map((r) => r.days_since_previous)
+    .filter((d) => d !== null)
+    .sort((a, b) => a - b);
+  const middle = gaps.length >> 1;
+  const median = gaps.length < 3 ? null : gaps.length % 2 ? gaps[middle] : (gaps[middle - 1] + gaps[middle]) / 2;
+  return { median_days_between: median, releases: all.reverse().slice(0, 10) };
+}
+
 export async function compare(repos, { rollups = config.rollups } = {}) {
   const end = await dataEnd();
   const contributors = `uniqIf(actor_login, event_type IN ${CONTRIB_EVENTS}) AS contributors`;

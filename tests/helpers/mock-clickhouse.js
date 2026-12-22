@@ -48,6 +48,23 @@ function fixtures(sql, p) {
       { repo_name: "openclaw/openclaw", stars: 7161 },
       { repo_name: KNOWN_REPO, stars: 512 },
     ];
+  if (has("AS tag_count"))
+    return p.repo === KNOWN_REPO
+      ? [
+          { day: "2025-07-28", prerelease: 0, tag_count: 1, tags: ["v19.1.1"] },
+          { day: "2025-12-03", prerelease: 0, tag_count: 1, tags: ["v19.1.2"] },
+          { day: "2025-12-11", prerelease: 0, tag_count: 5, tags: ["v19.0.3", "v19.1.4", "v19.2.2"] },
+          { day: "2026-01-20", prerelease: 1, tag_count: 1, tags: ["v19.3.0-rc.1"] },
+          { day: "2026-02-10", prerelease: 0, tag_count: 1, tags: ["v19.3.0"] },
+        ]
+      : [];
+  if (has("AS merged_that_day"))
+    return [
+      { day: "2025-12-03", merged_that_day: 7 },
+      { day: "2025-12-05", merged_that_day: 4 },
+      { day: "2025-12-11", merged_that_day: 2 },
+      { day: "2026-01-15", merged_that_day: 40 },
+    ];
   if (has("toString(toDate(created_at)) AS d") || has("toString(r.day) AS d"))
     return p.repos.includes("openclaw/openclaw")
       ? DAYS.map((d, i) => ({

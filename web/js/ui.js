@@ -140,6 +140,30 @@ export function starAccountsHeadline({ share, github_share: github, points }) {
     <p class="finding">${esc(finding)}</p>`;
 }
 
+/** The sentence above the release chart. */
+export function releaseHeadline({ median_days_between: median, releases, only_prereleases, end }) {
+  const kind = only_prereleases ? "pre-release" : "release";
+  const last = releases[0];
+  const ago = Math.floor((Date.parse(end.replace(" ", "T") + "Z") - Date.parse(last.day)) / 86400e3);
+  const latest = `the latest ${plural(ago, "day")} before the end of the data`;
+  return median === null
+    ? `<p class="headline"><strong>${plural(releases.length, kind + " day")}</strong> in 24 months, ${latest}</p>`
+    : `<p class="headline"><strong>${median < 1.5 ? "Every day" : `Every ${Math.round(median)} days`}</strong> a new ${kind} by the median, ${latest}</p>`;
+}
+
+/** The latest releases with the time and merged work since the one before. */
+export function releaseTable(releases) {
+  const cell = (v) => (v === null ? `<span class="absent">Not known</span>` : fmt(v));
+  const tags = (r) =>
+    esc(r.tags.join(", ")) + (r.tag_count > r.tags.length ? ` and ${r.tag_count - r.tags.length} more` : "");
+  return `<div class="table-wrap"><table><thead><tr><th scope="col">Release</th><th scope="col">Date</th><th scope="col" class="num">Days since previous</th><th scope="col" class="num">Merged since previous</th></tr></thead><tbody>${releases
+    .map(
+      (r) =>
+        `<tr><td class="tags">${tags(r)}</td><td class="when">${date(r.day + " 00:00:00")}</td><td class="num">${cell(r.days_since_previous)}</td><td class="num">${cell(r.merged_since_previous)}</td></tr>`
+    )
+    .join("")}</tbody></table></div>`;
+}
+
 const HEALTH_NAMES = {
   review: "Review speed",
   merge_rate: "Merge rate",

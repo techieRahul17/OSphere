@@ -4,6 +4,10 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Repository pages show releases: how often they come, and the pull requests merged between them. `GET /api/repo/{owner}/{name}/releases` serves the same.
+
 ## [0.3.0-beta.1] - 2026-12-23
 
 A health score people can check, and a check of who gave the stars. The score averages five parts with equal weight; docs/health-score.md has the formula, the measured scales and the limits. Version 0.2 still waits for a production cluster (docs/roadmap.md).

@@ -1077,7 +1077,14 @@ tbody tr:last-child td {
   height: 100%;
   background: var(--blue);
 }
-.health .absent {
+td.tags {
+  overflow-wrap: anywhere;
+  min-width: 140px;
+}
+td.when {
+  white-space: nowrap;
+}
+.absent {
   color: var(--text-3);
 }
 @media (max-width: 720px) {

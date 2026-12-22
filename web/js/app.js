@@ -18,6 +18,8 @@ import {
   repoFacts,
   busFactorHeadline,
   healthPanel,
+  releaseHeadline,
+  releaseTable,
   starAccountsHeadline,
   lifecycleHeadline,
   lifecycleSample,
@@ -347,6 +349,7 @@ async function repository(owner, name) {
       ${panel("merge-time", "Time to merge", "From opening to merge", loading(300))}
     </div>
     <div class="mt">${panel("bus-factor", "Bus factor", "How much of the merged work rests on a few people. Each month looks back over 12 months", loading(300))}</div>
+    <div class="mt">${panel("releases", "Releases", "Days with a release per month, last 24 months, and the work between releases", loading(300))}</div>
     <div class="mt">${panel("contributors", "Top contributors", "Last 12 months, automation accounts excluded", loading(300))}</div>`;
 
   let o;
@@ -446,6 +449,25 @@ async function repository(owner, name) {
           { name: "Top 5", data: d.points.map((p) => p.top5) },
         ],
         description: `Share of merged pull requests by the most active people. In ${now.month.slice(0, 7)} the top person opened ${share(now.top1)}, the top 3 ${share(now.top3)} and the top 5 ${share(now.top5)}.`,
+      });
+    },
+    t
+  );
+  fill(
+    "#releases",
+    api(base + "/releases"),
+    (d) => {
+      if (!d.releases.length)
+        return ($("#releases").innerHTML =
+          `<p class="empty">No releases published on GitHub in the last 24 months. Tags without a release are not in the source.</p>`);
+      $("#releases").innerHTML = `${releaseHeadline(d)}<div class="chart short"></div>${releaseTable(d.releases)}
+        <p class="caveat">Tags published on the same day are one release. Pre-releases are recognised by names such as rc, beta or nightly${d.only_prereleases ? "; this project publishes nothing else, so they are listed" : " and left out of the list"}. Merged counts are not known for releases that span the weeks without merge data, 9 October to 1 December 2025.</p>`;
+      barChart($("#releases .chart"), {
+        x: d.points.map((p) => p.month.slice(0, 7)),
+        series: [
+          { name: "Releases", data: d.points.map((p) => p.stable_days) },
+          { name: "Pre-releases", data: d.points.map((p) => p.prerelease_days) },
+        ],
       });
     },
     t

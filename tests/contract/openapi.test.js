@@ -93,6 +93,8 @@ const CASES = [
   ["GET", "/api/repo/{owner}/{name}/health", "/api/repo/nobody/nothing/health", null, 200],
   ["GET", "/api/repo/{owner}/{name}/star-accounts", `/api/repo/${KNOWN_REPO}/star-accounts`, null, 200],
   ["GET", "/api/repo/{owner}/{name}/star-accounts", "/api/repo/nobody/nothing/star-accounts", null, 200],
+  ["GET", "/api/repo/{owner}/{name}/releases", `/api/repo/${KNOWN_REPO}/releases`, null, 200],
+  ["GET", "/api/repo/{owner}/{name}/releases", "/api/repo/nobody/nothing/releases", null, 200],
   ["GET", "/api/repo/{owner}/{name}/metadata", `/api/repo/${KNOWN_REPO}/metadata`, null, 200],
   ["POST", "/api/repo/{owner}/{name}/brief", `/api/repo/${KNOWN_REPO}/brief`, {}, 200],
   ["POST", "/api/repo/{owner}/{name}/brief", "/api/repo/nobody/nothing/brief", {}, 404],

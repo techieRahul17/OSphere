@@ -20,6 +20,8 @@ import {
   busFactorHeadline,
   healthMeasure,
   healthPanel,
+  releaseHeadline,
+  releaseTable,
   starAccountsHeadline,
   healthScale,
   lifecycleHeadline,
@@ -253,4 +255,28 @@ test("the star accounts headline names unusual months and never calls stars fake
   const calm = starAccountsHeadline({ share: 0.004, github_share: 0.05, points: [month("2026-02-01", 0.004, false)] });
   assert.match(calm, /<strong>under 1%<\/strong>/);
   assert.match(calm, /No month is far above the usual level/);
+});
+
+test("release texts give the rhythm, the last release and unknown counts", () => {
+  const release = {
+    day: "2026-02-10",
+    tags: ["v2", "<b>"],
+    tag_count: 5,
+    days_since_previous: 8,
+    merged_since_previous: null,
+  };
+  const d = { median_days_between: 21.5, releases: [release], only_prereleases: false, end: "2026-03-01 00:00:00" };
+  assert.match(
+    releaseHeadline(d),
+    /<strong>Every 22 days<\/strong> a new release by the median, the latest 19 days before/
+  );
+  assert.match(releaseHeadline({ ...d, median_days_between: 1 }), /Every day/);
+  assert.match(
+    releaseHeadline({ ...d, median_days_between: null, only_prereleases: true }),
+    /1 pre-release day<\/strong> in 24 months/
+  );
+  const table = releaseTable([release]);
+  assert.match(table, /v2, &lt;b&gt; and 3 more/);
+  assert.match(table, /10 Feb 2026/);
+  assert.match(table, /Not known/);
 });

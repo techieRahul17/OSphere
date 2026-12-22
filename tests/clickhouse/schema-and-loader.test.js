@@ -167,6 +167,7 @@ test("every catalog query runs on the owned schema", { skip }, async () => {
       "/api/repo/example/app/lifecycle",
       "/api/repo/example/app/bus-factor",
       "/api/repo/example/app/health",
+      "/api/repo/example/app/releases",
       "/api/repo/example/app/star-accounts",
       "/api/repo/example/app/contributors",
       "/api/developer/ana-dev",
@@ -354,4 +355,29 @@ test("single-use accounts are those with one day and at most two events in all r
   assert.equal(january.sampled, 40);
   assert.equal(january.share, 0.75);
   assert.equal(january.stars, 41);
+});
+
+test("release tags are told apart from pre-releases", { skip }, async () => {
+  const { repoReleases } = await import("../../server/queries.js");
+  const release = (day, tag) => ({
+    file_time: `${day} 08:00:00`,
+    created_at: `${day} 08:00:00`,
+    event_type: "ReleaseEvent",
+    action: "published",
+    actor_login: "ana",
+    repo_name: "example/releases",
+    release_tag_name: tag,
+  });
+  await admin.insert("github_events", [
+    release("2026-01-01", "v1.0.0"),
+    release("2026-01-01", "devtools@2.1.0"), // "dev" inside a word is not a pre-release
+    release("2026-01-05", "v1.1.0-rc.1"),
+    release("2026-01-06", "v1.1.0-canary.67"),
+    release("2026-01-07", "nightly-2026-01-07"),
+    release("2026-01-08", "v1.1.0b1"),
+    release("2026-01-11", "v1.1.0"),
+  ]);
+  const { points, releases } = await repoReleases("example/releases");
+  assert.deepEqual(points.at(-2), { month: "2026-01-01", stable_days: 3, prerelease_days: 3 });
+  assert.deepEqual(releases.at(-1).tags, ["devtools@2.1.0", "v1.0.0"]);
 });

@@ -201,6 +201,7 @@ export function createApp() {
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/bus-factor$/, (m) => Q.repoBusFactor(repoParam(m[1], m[2]))],
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/health$/, (m) => Q.repoHealth(repoParam(m[1], m[2]))],
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/star-accounts$/, (m) => Q.repoStarAccounts(repoParam(m[1], m[2]))],
+    ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/releases$/, (m) => Q.repoReleases(repoParam(m[1], m[2]))],
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/metadata$/, (m) => repoMetadata(repoParam(m[1], m[2]))],
     [
       "POST",
@@ -409,6 +410,7 @@ export const API_ROUTES = [
   { method: "GET", path: "/api/repo/{owner}/{name}/bus-factor" },
   { method: "GET", path: "/api/repo/{owner}/{name}/health" },
   { method: "GET", path: "/api/repo/{owner}/{name}/star-accounts" },
+  { method: "GET", path: "/api/repo/{owner}/{name}/releases" },
   { method: "GET", path: "/api/repo/{owner}/{name}/metadata" },
   { method: "POST", path: "/api/repo/{owner}/{name}/brief" },
   { method: "GET", path: "/api/compare" },
