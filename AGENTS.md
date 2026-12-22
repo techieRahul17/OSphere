@@ -48,7 +48,7 @@ npm run ingest         GH Archive loader for an owned cluster (docs/ingest.md)
 
 ### Assistant
 
-- Model calls live in `server/ai/index.js`; deterministic fallbacks in `server/ai/templates.js`. Every path must keep working with `OSPHERE_AI=off`.
+- Model calls live in `server/ai/index.js`; deterministic fallbacks in `server/ai/rules.js` (questions) and `server/ai/brief.js` (summaries). After changing a rule, the prompt or the model, run `npm run eval` (docs/evaluation.md). Every path must keep working with `OSPHERE_AI=off`.
 - All generated SQL goes through `guardSql()`.
 - Do not change prompts or model settings without updating `tests/integration/assistant-model.test.js`; from version 0.4, also run the evaluation suite.
 

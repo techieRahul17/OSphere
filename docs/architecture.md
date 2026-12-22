@@ -12,7 +12,7 @@ OSphere is one Node.js process that serves a static single-page app and a JSON A
 │ web/js/charts.js     │        │ server/queries.js     server/ai/            │    │  read-only user          │
 │  ECharts wrappers    │        │  query catalog         questionToSql ──┐    │    │                          │
 │ web/js/chartplan.js  │        │  (typed parameters)    repoBrief       │    │    └──────────────────────────┘
-│  result to chart     │        │        │               templates.js    │    │                ▲
+│  result to chart     │        │        │               rules.js        │    │                ▲
 │ web/js/ui.js         │        │        ▼               (rules)         ▼    │   HTTP POST    │
 │  escaping, format    │        │ server/sqlGuard.js ◀── generated SQL        │   SQL body +   │
 └──────────────────────┘        │        │                                    │   param_* args │
@@ -36,7 +36,7 @@ OSphere is one Node.js process that serves a static single-page app and a JSON A
 | `server/queries.js`                                                            | The query catalog behind every page. No string concatenation of input.                                                                                                                          |
 | `server/sqlGuard.js`                                                           | Checks free-form and generated SQL and caps it at 1,000 rows.                                                                                                                                   |
 | `server/ai/index.js`                                                           | Optional model calls (structured output for SQL, short summaries) with refusal and error handling.                                                                                              |
-| `server/ai/templates.js`                                                       | Rules-based answers and summaries used when no model is configured or a call fails. Pure functions.                                                                                             |
+| `server/ai/rules.js`, `server/ai/brief.js`                                     | Rules-based answers and summaries used when no model is configured or a call fails. Pure functions.                                                                                             |
 | `server/http/rateLimit.js`                                                     | Fixed-window per-client limiter.                                                                                                                                                                |
 | `web/js/app.js`                                                                | Hash router and views.                                                                                                                                                                          |
 | `web/js/ui.js`, `web/js/chartplan.js`, `web/js/datanotes.js`, `web/js/dial.js` | Pure helpers, unit-tested in Node. `datanotes.js` holds the known source limits that charts mark or caption.                                                                                    |
@@ -57,7 +57,7 @@ OSphere is one Node.js process that serves a static single-page app and a JSON A
 ### Ask
 
 1. `POST /api/ask` with a question.
-2. With a model configured, the server sends the question with a system prompt that describes the schema and the data caveats, and asks for structured output matching `SQL_SCHEMA` (title, SQL, explanation, chart hint). Without one, or when the call fails or is refused, `templates.js` maps the question to a tested query.
+2. With a model configured, the server sends the question with a system prompt that describes the schema and the data caveats, and asks for structured output matching `SQL_SCHEMA` (title, SQL, explanation, chart hint). Without one, or when the call fails or is refused, `rules.js` reads the measure, period, scope and grouping and writes the query. It says so when it cannot. A model query that ClickHouse rejects is sent back once with its error (`server/ai/answer.js`).
 3. The SQL goes through `guardSql()`, then runs with the same read-only settings as everything else.
 4. The response contains the SQL, the result and the mode (`model` or `rules`). The page always shows the SQL.
 

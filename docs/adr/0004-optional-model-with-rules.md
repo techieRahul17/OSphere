@@ -8,7 +8,7 @@ Natural-language questions and written summaries are useful, but a model may be 
 
 ## Decision
 
-`server/ai/index.js` calls the model only when credentials are configured and `OSPHERE_AI` is not `off`. It requests structured output for SQL and enables server-side fallbacks. Any failure (refusal, empty answer, API error) falls back to `server/ai/templates.js`, which maps common questions to tested queries and writes summaries from the metrics. Rejected credentials disable model calls until restart. Responses carry `mode` (`model` or `rules`) and, after a failure, a `notice`.
+`server/ai/index.js` calls the model only when credentials are configured and `OSPHERE_AI` is not `off`. It requests structured output for SQL and enables server-side fallbacks. Any failure (refusal, empty answer, API error) falls back to `server/ai/rules.js` and `server/ai/brief.js`, which write queries for common questions and summaries from the metrics. Rejected credentials disable model calls until restart. Responses carry `mode` (`model` or `rules`) and, after a failure, a `notice`.
 
 All generated SQL, from the model or the rules, passes the same SQL guard and read-only settings, and the interface always shows it.
 

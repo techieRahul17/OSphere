@@ -255,7 +255,7 @@ export const PILLARS = [
         release: "0.4",
         priority: "P0",
         status: "planned",
-        desc: "200 reference questions with expected results, run in CI against every prompt or model change.",
+        desc: "200 reference questions with expected results. CI scores the built-in rules on every change; npm run eval scores the model.",
       },
       {
         name: "Self-correcting queries",

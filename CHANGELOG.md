@@ -4,6 +4,20 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Accuracy evaluation of the assistant (`npm run eval`): 200 questions with reference queries. CI scores the built-in rules on every change. `docs/evaluation.md` has the scores and how to read them.
+- When ClickHouse rejects a query the model wrote, the error is sent back once for a corrected query. The answer shows both. `POST /api/ask` has a new field, `corrected`.
+
+### Changed
+
+- The assistant's built-in rules, used without a model, now read the measure, period, repository, owner, person and grouping. They answer 76% of questions they were not developed on, up from 3%.
+- The built-in rules say so when they do not understand a question, or when GitHub events do not hold the answer. Before, they showed the most starred repositories without a word.
+
+### Fixed
+
+- The assistant leaves out the same automated accounts as the rest of the site. It missed accounts ending in `-bot` and three others.
+
 ## [0.3.0] - 2026-12-23
 
 Repository intelligence: how healthy a project is, how fast it responds, and who carries it. This is the first final release since 0.1.1, and it includes the work previewed as 0.2.

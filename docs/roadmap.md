@@ -29,6 +29,16 @@ Version 0.2, "Data platform", was built up to `v0.2.0-beta.1` and has no final r
 
 The work that needs a cluster moved to 0.5, phase 1, with its exit criteria unchanged: data lag under 2 hours for 30 days, 95% of rollup requests under 800 ms, and no unalerted gap. See [ADR 0010](adr/0010-server-checks-after-0-3.md).
 
+## Phase plan for the version in progress
+
+### 0.4 Assistant
+
+| Phase          | Tag              | Work                                          | Done when                                                                                                |
+| -------------- | ---------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 1 Measurement  | `v0.4.0-alpha.N` | Accuracy evaluation, self-correcting queries. | CI scores the built-in rules; the model can be scored with one command ([evaluation.md](evaluation.md)). |
+| 2 Conversation | `v0.4.0-beta.N`  | Follow-up questions, "Explain this chart".    | Follow-ups have reference questions of their own.                                                        |
+| 3 Reports      | `v0.4.0-rc.N`    | Due-diligence report.                         | Exit criteria in FEATURE_MAP.md met, including 90% measured for the model.                               |
+
 ## Changing the plan
 
 Plans change. To move, add or drop a feature:

@@ -1631,7 +1631,7 @@
       "Answer": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["question", "title", "sql", "explanation", "chart", "mode", "result", "error"],
+        "required": ["question", "title", "sql", "explanation", "chart", "mode", "corrected", "result", "error"],
         "properties": {
           "question": {
             "type": "string"
@@ -1668,7 +1668,29 @@
             "type": "string"
           },
           "notice": {
-            "type": ["string", "null"]
+            "type": ["string", "null"],
+            "description": "What the reader should know first: why the built-in rules answered, or that they could not answer the question."
+          },
+          "corrected": {
+            "description": "The first query and its error, when it was rejected and the model corrected it once. Null otherwise.",
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["sql", "error"],
+                "properties": {
+                  "sql": {
+                    "type": "string"
+                  },
+                  "error": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "result": {
             "oneOf": [
@@ -1682,7 +1704,7 @@
           },
           "error": {
             "type": ["string", "null"],
-            "description": "Set when the generated query was rejected by the guard or by ClickHouse."
+            "description": "Set when the query was rejected by the guard or by ClickHouse, after any correction."
           }
         }
       },

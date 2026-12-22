@@ -4,6 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { startApp } from "../helpers/app.js";
+import { mock } from "../helpers/mock-clickhouse.js";
 
 const api = { mode: "sql", requests: [] };
 
@@ -19,6 +20,15 @@ function message(text, stop_reason = "end_turn") {
     usage: { input_tokens: 10, output_tokens: 10 },
   };
 }
+
+const sqlAnswer = (sql) =>
+  JSON.stringify({
+    title: "Stars",
+    sql,
+    explanation: "Stars per repository.",
+    chart: { type: "bar", x: "repo", y: "stars" },
+  });
+const lastPrompt = () => api.requests.at(-1).body.messages[0].content;
 
 const replies = {
   sql: () => [
@@ -43,6 +53,19 @@ const replies = {
       })
     ),
   ],
+  rejected: () => [200, message(sqlAnswer("SELECT nope FROM github_events"))],
+  // Wrong at first, right once it has seen the error.
+  corrects: () => [
+    200,
+    message(
+      sqlAnswer(
+        /was rejected/.test(lastPrompt())
+          ? "SELECT repo_name AS repo, count() AS stars FROM github_events GROUP BY repo"
+          : "SELECT nope FROM github_events"
+      )
+    ),
+  ],
+  refusesToCorrect: () => (/was rejected/.test(lastPrompt()) ? [200, message(null, "refusal")] : replies.rejected()),
   brief: () => [
     200,
     message("**Momentum.** Up.\n\n**Community.** Busy.\n\n**Delivery.** Fast.\n\n**Watch.** Nothing."),
@@ -129,6 +152,49 @@ test("unsafe generated SQL is stopped by the guard and reported, not executed", 
   assert.equal(r.mode, "model");
   assert.equal(r.result, null);
   assert.match(r.error, /Only SELECT/);
+});
+
+test("a rejected query is sent back once with its error, and the correction is shown", async () => {
+  api.mode = "corrects";
+  const calls = api.requests.length;
+  const r = await ask("Stars per repository, please");
+  assert.equal(api.requests.length, calls + 2);
+  assert.match(lastPrompt(), /^Stars per repository, please\n[\s\S]*SELECT nope FROM github_events[\s\S]*nope/);
+  assert.equal(r.error, null);
+  assert.equal(r.result.rows, 2);
+  assert.match(r.sql, /count\(\) AS stars/);
+  assert.equal(r.corrected.sql, "SELECT nope FROM github_events");
+  assert.ok(r.corrected.error.length > 0);
+});
+
+test("a second rejection is reported, not retried again", async () => {
+  api.mode = "rejected";
+  const calls = api.requests.length;
+  const r = await ask("Something it cannot write");
+  assert.equal(api.requests.length, calls + 2);
+  assert.equal(r.result, null);
+  assert.ok(r.error);
+  assert.ok(r.corrected);
+});
+
+test("when the correction fails, the first error stands", async () => {
+  api.mode = "refusesToCorrect";
+  const r = await ask("Something it will not correct");
+  assert.equal(r.mode, "model");
+  assert.ok(r.error);
+  assert.equal(r.corrected, null);
+});
+
+test("an unreachable ClickHouse is not the query's fault: no correction is asked for", async () => {
+  api.mode = "sql";
+  const calls = api.requests.length;
+  mock.down = true;
+  try {
+    await ask("Stars while the server is away " + calls);
+  } finally {
+    mock.down = false;
+  }
+  assert.equal(api.requests.length, calls + 1);
 });
 
 test("a refusal falls back to the rules with a notice", async () => {

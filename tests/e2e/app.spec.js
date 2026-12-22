@@ -158,6 +158,18 @@ test("compare starts with three repositories and validates additions", async ({ 
   await expect(page.locator("#picked span")).toHaveCount(3);
 });
 
+test("Ask shows what the rules could not do, and a corrected query with its first error", async ({ page }) => {
+  await page.goto("/#/ask?q=" + encodeURIComponent("Will it rain tomorrow?"));
+  await expect(page.locator(".notice")).toContainText("did not recognize this question");
+  await page.route("**/api/ask", async (route) => {
+    const body = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...body, corrected: { sql: "SELECT nope", error: "Missing columns: 'nope'" } } });
+  });
+  await page.goto("/#/ask?q=" + encodeURIComponent("Most forked repositories in the last 7 days"));
+  await page.getByText("The first query was rejected and corrected once").click();
+  await expect(page.locator(".corrected")).toContainText("Missing columns: 'nope'");
+});
+
 test("the roadmap lists versions and filters features", async ({ page }) => {
   await page.goto("/#/roadmap");
   await expect(page.locator(".version")).toHaveCount(7);

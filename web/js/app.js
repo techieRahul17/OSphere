@@ -830,6 +830,7 @@ function ask(qs) {
         <section class="panel"><div class="panel-head"><div><h2>${esc(r.title || "Result")}</h2><span class="note">${esc(r.explanation || "")}</span></div></div>
           ${r.notice ? `<p class="notice">${esc(r.notice)}</p>` : ""}
           ${r.error ? errorBlock(r.error) : resultBlock(r.result)}
+          ${r.corrected ? `<details class="corrected"><summary>The first query was rejected and corrected once</summary><p>${esc(r.corrected.error)}</p><pre class="code">${highlightSql(r.corrected.sql)}</pre></details>` : ""}
           <p class="mode">${r.mode === "model" ? `Query written by <b>${esc(r.model)}</b>.` : "Query chosen by <b>built-in rules</b>."}</p></section>
         <section class="panel mt"><div class="panel-head"><h2>SQL</h2><a class="btn small" href="#/sql?q=${encodeURIComponent(r.sql)}">Open in SQL page</a></div><pre class="code">${highlightSql(r.sql)}</pre></section>`;
       paintResult($("#answer"), r.result, r.chart);

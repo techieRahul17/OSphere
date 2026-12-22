@@ -90,7 +90,7 @@ Exit criteria: At least 90% execution accuracy on the evaluation suite; No regre
 
 | Feature | Area | Priority | Status | Description |
 | --- | --- | --- | --- | --- |
-| Accuracy evaluation suite | Assistant | P0 | planned | 200 reference questions with expected results, run in CI against every prompt or model change. |
+| Accuracy evaluation suite | Assistant | P0 | planned | 200 reference questions with expected results. CI scores the built-in rules on every change; npm run eval scores the model. |
 | Self-correcting queries | Assistant | P0 | planned | When ClickHouse rejects a query, the error is sent back once for a corrected query. |
 | Follow-up questions | Assistant | P1 | planned | Refine a previous answer ("only for 2025", "split by month") without restating it. |
 | Explain this chart | Assistant | P1 | planned | Attributes spikes and dips to releases, issue bursts or external links found in the data. |

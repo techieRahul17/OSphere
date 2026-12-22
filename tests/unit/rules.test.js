@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { windowDays, extractRepo, templateSql, templateBrief, growthPct } from "../../server/ai/templates.js";
+import { windowDays, extractRepo, extractRepos, templateSql } from "../../server/ai/rules.js";
+import { templateBrief, growthPct } from "../../server/ai/brief.js";
 import { guardSql } from "../../server/sqlGuard.js";
 
 const END = "2026-03-01 00:00:00";
@@ -62,6 +63,33 @@ for (const [question, expected] of Object.entries(QUESTIONS)) {
 test("templateSql bounds every scan by the data window", () => {
   for (const q of Object.keys(QUESTIONS))
     assert.match(templateSql(q, END).sql, /created_at < toDateTime\('2026-03-01 00:00:00'\)/);
+});
+
+test("the rules read number words, months, years, owners and people", () => {
+  assert.equal(windowDays("past two weeks"), 14);
+  assert.deepEqual(extractRepos("facebook/react vs vuejs/core, or facebook/react?"), ["facebook/react", "vuejs/core"]);
+  const sql = (q) => templateSql(q, END).sql;
+  assert.match(sql("Most starred repositories in December 2025"), />= '2025-12-01' AND created_at < '2026-01-01'/);
+  assert.match(sql("How many stars did vercel/next.js get in 2024?"), />= '2024-01-01' AND created_at < '2025-01-01'/);
+  assert.match(sql("Top 5 repos of the microsoft organization by stars"), /LIKE 'microsoft\/%'[\s\S]*LIMIT 5$/);
+  assert.match(sql("How many pull requests did @gaearon open?"), /actor_login = 'gaearon'/);
+  assert.match(
+    sql("Who reviewed the most pull requests last week?"),
+    /PullRequestReviewEvent[\s\S]*NOT LIKE '%\[bot\]'/
+  );
+});
+
+test("the rules say so when they cannot answer", () => {
+  const notice = (q) => templateSql(q, END).notice;
+  assert.equal(notice("Most forked repositories in the last 7 days"), null);
+  assert.match(notice("How many downloads does facebook/react have?"), /do not record downloads/);
+  assert.match(notice("What percentage of pull requests came from bots?"), /cannot work out shares/);
+  assert.match(notice("Will it rain tomorrow?"), /did not recognize/);
+});
+
+test("names in a question cannot carry SQL into the query", () => {
+  for (const q of ["stars by user x' OR 1=1", "repos of the a'b organization", "stars of @x'; DROP TABLE t"])
+    assert.doesNotMatch(templateSql(q, END).sql, /OR 1=1|DROP|a'b/);
 });
 
 test("growthPct handles a missing baseline", () => {

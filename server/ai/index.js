@@ -2,7 +2,9 @@
 // When the model is disabled, unconfigured or unreachable, the rule-based templates take over.
 import Anthropic from "@anthropic-ai/sdk";
 import { config } from "../config.js";
-import { templateSql, templateBrief } from "./templates.js";
+import { isPerson } from "../people.js";
+import { templateBrief } from "./brief.js";
+import { templateSql } from "./rules.js";
 
 let client = null;
 let disabledReason = null;
@@ -79,7 +81,7 @@ Rules:
   created_at >= toDateTime('${end}') - INTERVAL N DAY AND created_at < toDateTime('${end}'). Never use now() or today().
 - Stars = count of WatchEvent. Opened PRs = PullRequestEvent with action = 'opened'.
   Merged PRs = PullRequestEvent with (action = 'merged' OR (action = 'closed' AND (merged = 1 OR merged_at > toDateTime(86400)))).
-- Exclude bots when ranking people: actor_login NOT LIKE '%[bot]' AND actor_login != 'Copilot'.
+- Exclude bots when ranking or counting people: ${isPerson()}.
 - Always filter on event_type when you can (it is the first column of the sort key), and bound time ranges for heavy scans.
 - Return at most 100 rows (add LIMIT). Give columns readable snake_case aliases.
 - For time series, put the time bucket first (toStartOfMonth / toStartOfWeek / toDate) and ORDER BY it ascending.
@@ -108,22 +110,50 @@ async function callModel(params) {
   return { text, model: response.model };
 }
 
+async function writeSql(end, content) {
+  const { text, model } = await callModel({
+    output_config: { effort: config.ai.effort, format: { type: "json_schema", schema: SQL_SCHEMA } },
+    system: sqlSystemPrompt(end),
+    messages: [{ role: "user", content }],
+  });
+  return { ...JSON.parse(text), mode: "model", model };
+}
+
 /** Converts a natural-language question into { title, sql, explanation, chart, mode }. */
 export async function questionToSql(question, end) {
   if (client && !disabledReason) {
     try {
-      const { text, model } = await callModel({
-        output_config: { effort: config.ai.effort, format: { type: "json_schema", schema: SQL_SCHEMA } },
-        system: sqlSystemPrompt(end),
-        messages: [{ role: "user", content: question }],
-      });
-      return { ...JSON.parse(text), mode: "model", model };
+      return await writeSql(end, question);
     } catch (err) {
       noteFailure(err);
-      return { ...templateSql(question, end), mode: "rules", notice: `Answered with built-in rules: ${describe(err)}` };
+      const plan = templateSql(question, end);
+      const notice = [`Answered with built-in rules: ${describe(err)}`, plan.notice].filter(Boolean).join(" ");
+      return { ...plan, mode: "rules", notice };
     }
   }
-  return { ...templateSql(question, end), mode: "rules", notice: null };
+  return { ...templateSql(question, end), mode: "rules" };
+}
+
+/** Asks once for a corrected query after `error`. Returns null when the model gives none. */
+export async function correctSql(question, end, plan, error) {
+  if (!client || disabledReason) return null;
+  try {
+    return await writeSql(
+      end,
+      `${question}
+
+This query was written to answer the question above, and it was rejected. Correct it so that it still answers the question.
+
+Query:
+${plan.sql}
+
+Error:
+${error}`
+    );
+  } catch (err) {
+    noteFailure(err);
+    return null;
+  }
 }
 
 /** Writes a short Markdown summary for a repository from its metrics. */

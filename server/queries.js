@@ -1,11 +1,9 @@
 // The OSphere query catalog. Every query is parameterized; nothing user-supplied is concatenated into SQL.
 import { encodeParam, query } from "./clickhouse.js";
 import { healthScore } from "./health.js";
+import { isPerson } from "./people.js";
 import { config } from "./config.js";
 
-/** True for accounts that are people, as far as the name tells. Copilot reviews and opens pull requests without a "[bot]" suffix. */
-const isPerson = (column) =>
-  `${column} NOT LIKE '%[bot]' AND ${column} NOT ILIKE '%-bot' AND ${column} NOT IN ('robot-clickhouse', 'dependabot', 'renovate', 'Copilot')`;
 const BOT_FILTER = isPerson("actor_login");
 const CONTRIB_EVENTS =
   "('PushEvent','PullRequestEvent','IssuesEvent','IssueCommentEvent','PullRequestReviewEvent','PullRequestReviewCommentEvent')";

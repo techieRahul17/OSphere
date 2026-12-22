@@ -956,6 +956,15 @@ tbody tr:last-child td {
   color: var(--text-2);
   font-weight: 500;
 }
+.corrected {
+  margin-top: 12px;
+}
+.corrected summary {
+  cursor: pointer;
+}
+.corrected pre {
+  margin-top: 8px;
+}
 .notice {
   margin: 0 0 12px;
   padding: 8px 12px;

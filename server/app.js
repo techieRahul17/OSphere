@@ -8,7 +8,8 @@ import { config } from "./config.js";
 import { query, ping, ClickHouseError } from "./clickhouse.js";
 import * as Q from "./queries.js";
 import { guardSql, SqlGuardError } from "./sqlGuard.js";
-import { questionToSql, repoBrief, aiStatus } from "./ai/index.js";
+import { answerQuestion } from "./ai/answer.js";
+import { repoBrief, aiStatus } from "./ai/index.js";
 import { RateLimiter, clientKey } from "./http/rateLimit.js";
 import { repoMetadata } from "./github.js";
 import { StaticCache, pickEncoding, compressSync, notModified, MIN_COMPRESS_BYTES } from "./http/compression.js";
@@ -265,18 +266,7 @@ export function createApp() {
           throw new HttpError(400, "Type a question of at least 3 characters.");
         if (question.length > 1000) throw new HttpError(400, "Questions can be at most 1,000 characters.");
         const end = await Q.dataEnd();
-        const plan = await questionToSql(question.trim(), end);
-        let result = null;
-        let error = null;
-        try {
-          const t0 = Date.now();
-          result = await query(guardSql(plan.sql), {}, { cache: true });
-          result.wallMs = Date.now() - t0;
-        } catch (err) {
-          if (!(err instanceof SqlGuardError || err instanceof ClickHouseError)) throw err;
-          error = err.message;
-        }
-        return { question, ...plan, result, error };
+        return answerQuestion(question.trim(), end);
       },
     ],
   ];

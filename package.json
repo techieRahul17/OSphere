@@ -26,6 +26,7 @@
     "test:clickhouse": "node --test \"tests/clickhouse/**/*.test.js\"",
     "test:e2e": "playwright test",
     "test:live": "node --test \"tests/live/**/*.test.js\"",
+    "eval": "node scripts/evaluate.js",
     "docs": "node scripts/build-feature-map.js",
     "docs:check": "node scripts/build-feature-map.js --check",
     "check": "npm run lint && npm test && npm run docs:check"
