@@ -33,6 +33,7 @@ const statements = () =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+const justNow = () => new Date().toISOString().slice(0, 23).replace("T", " ");
 const one = async (sql) => (await admin.select(sql))[0];
 const totals = async () => ({
   raw: (await one("SELECT count() AS n FROM github_events")).n,
@@ -97,11 +98,12 @@ test("replaying and repairing an hour leaves every table with the same totals", 
 
   // An attempt that died after its first batch: logged as started, with rows already in place.
   await loader.insert("ingest_log", [
-    { hour: "2026-02-10 15:00:00", status: "started", rows: 0, skipped: 0, at: "2099-01-01 00:00:00.000", source: "" },
+    { hour: "2026-02-10 15:00:00", status: "started", rows: 0, skipped: 0, at: justNow(), source: "" },
   ]);
   assert.equal((await findGaps(loader, H15, H17)).missing.length, 1, "an interrupted hour is a gap");
   await loadHour(H15, { writer: loader, archive: archive.url });
   assert.deepEqual(await totals(), before, "after a repair");
+  assert.equal((await findGaps(loader, H15, H17)).missing.length, 0, "the repaired hour is no longer a gap");
 });
 
 test("the loader role cannot drop tables or read other databases", { skip }, async () => {

@@ -94,7 +94,14 @@ jobs:
           OSPHERE_TEST_CLICKHOUSE_URL: http://127.0.0.1:8123
           OSPHERE_TEST_CLICKHOUSE_USER: osphere_ci
           OSPHERE_TEST_CLICKHOUSE_PASSWORD: ci-only
-        run: npm run test:clickhouse
+        run: |
+          set -o pipefail
+          npm run test:clickhouse 2>&1 | tee clickhouse.log
+      - name: Show failures on the run page
+        if: failure()
+        run: |
+          grep -E "^✖|Error|Code:|expected|actual" clickhouse.log | sort -u | head -30 | cut -c1-600 > summary.txt
+          echo "::error title=Real ClickHouse::$(sed -z 's/%/%25/g; s/\n/%0A/g' summary.txt)"
 
   container:
     name: Container image builds
