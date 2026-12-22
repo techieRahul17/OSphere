@@ -18,6 +18,7 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ### Fixed
 
+- The loader works on current ClickHouse servers. Its status query reused a column name as an alias, which they reject.
 - Reloading an archive hour no longer counts it twice in the daily rollups. The loader now clears the hour from the rollups as well as from the raw events.
 - The container image builds again: `.dockerignore` excluded the loader script the image copies.
 - Secondary text (notes, labels, chart axes) meets WCAG AA contrast on every surface: 4.7:1 or better, up from 3.75:1.

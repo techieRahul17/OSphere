@@ -4,8 +4,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createWriter } from "../../ingest/writer.js";
-import { loadHour, loadRange, findGaps, lastDoneHour, HOUR_TABLES } from "../../ingest/loader.js";
 import { parseHour } from "../../ingest/hours.js";
 import { startMockArchive } from "../helpers/mock-ingest.js";
 import * as E from "../fixtures/gharchive-events.js";
@@ -15,6 +13,19 @@ const user = process.env.OSPHERE_TEST_CLICKHOUSE_USER || "default";
 const password = process.env.OSPHERE_TEST_CLICKHOUSE_PASSWORD || "";
 const skip = url ? false : "OSPHERE_TEST_CLICKHOUSE_URL is not set";
 const DB = "osphere_test";
+
+// The server reads its configuration once, at import, and the writer shares code with it: set it before importing either.
+Object.assign(process.env, {
+  CLICKHOUSE_URL: url ?? "http://127.0.0.1:1",
+  CLICKHOUSE_USER: user,
+  CLICKHOUSE_PASSWORD: password,
+  CLICKHOUSE_DATABASE: DB,
+  OSPHERE_DATA_END: "2026-02-11 00:00:00",
+  OSPHERE_AI: "off",
+  OSPHERE_LOG_REQUESTS: "off",
+});
+const { createWriter } = await import("../../ingest/writer.js");
+const { loadHour, loadRange, findGaps, lastDoneHour, HOUR_TABLES } = await import("../../ingest/loader.js");
 const LOADER = "osphere_test_loader";
 const LOADER_PASSWORD = "loader-test-only";
 
@@ -112,15 +123,6 @@ test("the loader role cannot drop tables or read other databases", { skip }, asy
 });
 
 test("every catalog query runs on the owned schema", { skip }, async () => {
-  Object.assign(process.env, {
-    CLICKHOUSE_URL: url,
-    CLICKHOUSE_USER: user,
-    CLICKHOUSE_PASSWORD: password,
-    CLICKHOUSE_DATABASE: DB,
-    OSPHERE_DATA_END: "2026-02-11 00:00:00",
-    OSPHERE_AI: "off",
-    OSPHERE_LOG_REQUESTS: "off",
-  });
   const { createApp } = await import("../../server/app.js");
   const app = createApp();
   await new Promise((r) => app.listen(0, "127.0.0.1", r));

@@ -16,14 +16,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Latest status of each hour in [from, to), as Map<file_time, status>. */
 export async function hourStatuses(writer, from, to) {
+  // Aliases must not reuse column names: ClickHouse would then read the alias in WHERE and inside argMax.
   const rows = await writer.select(
-    `SELECT toString(hour) AS hour, argMax(status, at) AS status
+    `SELECT toString(hour) AS hour_text, argMax(status, at) AS latest_status
      FROM ingest_log
      WHERE hour >= {from:DateTime} AND hour < {to:DateTime}
      GROUP BY hour`,
     { from: fileTime(from), to: fileTime(to) }
   );
-  return new Map(rows.map((r) => [r.hour, r.status]));
+  return new Map(rows.map((r) => [r.hour_text, r.latest_status]));
 }
 
 /**
@@ -122,11 +123,11 @@ export async function findGaps(writer, from, to) {
 /** The newest done hour, or null when nothing has been loaded. */
 export async function lastDoneHour(writer) {
   const rows = await writer.select(
-    `SELECT toString(max(hour)) AS hour, count() AS n FROM (
+    `SELECT toString(max(hour)) AS newest_hour, count() AS n FROM (
        SELECT hour FROM ingest_log GROUP BY hour HAVING argMax(status, at) = 'done'
      )`
   );
-  return rows[0]?.n > 0 ? rows[0].hour : null;
+  return rows[0]?.n > 0 ? rows[0].newest_hour : null;
 }
 
 function logRow(hour, status, rows, skipped, source) {
