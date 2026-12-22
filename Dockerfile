@@ -14,6 +14,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY server ./server
 COPY web ./web
+# The loader ships in the same image: docker run ... node scripts/ingest.js latest
+COPY ingest ./ingest
+COPY scripts/ingest.js ./scripts/ingest.js
 USER node
 EXPOSE 4317
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \

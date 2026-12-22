@@ -1,4 +1,5 @@
 // User journeys through the web app. External avatar requests are blocked, which also exercises the fallback.
+/* global document, innerWidth */
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -159,13 +160,13 @@ test("compare starts with three repositories and validates additions", async ({ 
 
 test("the roadmap lists versions and filters features", async ({ page }) => {
   await page.goto("/#/roadmap");
-  await expect(page.locator(".version")).toHaveCount(8);
-  await expect(page.locator(".version.released .num")).toHaveText("0.1");
+  await expect(page.locator(".version")).toHaveCount(7);
+  await expect(page.locator(".version.released .num")).toHaveText(["0.1", "0.3"]);
   await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Live" }).click();
   const badges = page.locator("#feature-table .badge");
   await expect(badges.first()).toHaveText("Live");
   expect(await badges.filter({ hasText: "Planned" }).count()).toBe(0);
-  await page.locator("#release-filter").selectOption("0.2");
+  await page.locator("#release-filter").selectOption("0.4");
   await expect(page.locator("#feature-table")).toContainText("No features match");
 });
 
@@ -184,4 +185,150 @@ test("every page has one main heading and keyboard-reachable navigation", async 
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+});
+
+test("a failed panel offers Try again, which reloads it", async ({ page }) => {
+  let failures = 1;
+  await page.route("**/api/trending*", (route) =>
+    failures-- > 0
+      ? route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: '{"error":"ClickHouse is not reachable."}',
+        })
+      : route.continue()
+  );
+  await page.goto("/");
+  const alert = page.locator("#trending").getByRole("alert");
+  await expect(alert).toContainText("ClickHouse is not reachable.");
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator("#trending tbody tr")).toHaveCount(2);
+});
+
+test("charts have a text alternative for screen readers", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const chart = page.locator("#stars .chart");
+  await expect(chart).toHaveAttribute("role", "img");
+  await expect(chart).toHaveAttribute(
+    "aria-label",
+    /^Star history from \d{4}-\d{2} to \d{4}-\d{2}: [\d,]+ stars in total/
+  );
+});
+
+test("the data page shows coverage over time and the known source changes", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#status-data").click();
+  await expect(page).toHaveURL(/#\/data$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Data coverage");
+  await expect(page.locator("nav a[data-nav='data']")).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#coverage-lede")).toContainText("analytics windows end on 1 Mar 2026");
+  await expect(page.locator("#coverage-figures .figure .value").first()).toHaveText("640,000");
+  await expect(page.locator("#coverage-figures .figure .label").first()).toHaveText("stars in the week of 16 Feb 2026");
+  await expect(page.locator("#coverage-activity .chart")).toHaveAttribute("aria-label", /^Line chart from 2026-02-16/);
+  await expect(page.locator(".source-notes li")).toHaveCount(3);
+  await expect(page.locator(".source-notes li").nth(1)).toContainText("9 Oct 2025 to 1 Dec 2025");
+});
+
+test("the day dial can be read with the keyboard and by pointing at an hour", async ({ page }) => {
+  await page.goto("/");
+  const dial = page.getByRole("slider", { name: "Activity by hour of the day" });
+  await expect(dial).toHaveAttribute("aria-valuetext", /^All 24 hours: [\d,]+ events/);
+  await expect(page.locator("#dial-label")).toHaveText("in 24 hours");
+  await dial.press("ArrowLeft");
+  await expect(page.locator("#dial-label")).toHaveText("23:00 to 00:00 UTC");
+  await dial.press("ArrowRight");
+  await expect(dial).toHaveAttribute("aria-valuetext", /^00:00 to 01:00 UTC: /);
+  await dial.press("Escape");
+  await expect(page.locator("#dial-label")).toHaveText("in 24 hours");
+  await page.locator('.dial-hour[data-h="6"] .dial-hit').hover();
+  await expect(page.locator("#dial-label")).toHaveText("06:00 to 07:00 UTC");
+});
+
+test("selecting a column inserts it at the cursor in the SQL editor", async ({ page }) => {
+  await page.goto("/#/sql");
+  const editor = page.locator("#sql");
+  await editor.fill("SELECT ");
+  await page.getByRole("button", { name: /^repo_name/ }).click();
+  await expect(editor).toHaveValue("SELECT repo_name");
+  await expect(editor).toBeFocused();
+});
+
+test("on a phone every page fits the screen and the navigation stays at the bottom", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const hash of ["#/", "#/ask", "#/compare", "#/sql", "#/data", "#/roadmap", "#/repo/facebook/react"]) {
+    await page.goto("/" + hash);
+    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.locator("main .loading")).toHaveCount(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow, `${hash} scrolls sideways`).toBeLessThanOrEqual(0);
+  }
+  const nav = await page.getByRole("navigation", { name: "Main" }).boundingBox();
+  expect(Math.round(nav.y + nav.height)).toBe(812);
+});
+
+test("the repository page shows review and merge times with the sample behind them", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const merge = page.locator("#merge-time");
+  await expect(merge.locator(".headline")).toContainText("14 hours median over the last 12 months");
+  await expect(merge.locator(".caveat")).toContainText("214 of 860 merged pull requests");
+  await expect(merge.getByRole("img")).toHaveAttribute("aria-label", /latest measured median is 7 hours, in 2026-02/);
+  await expect(page.locator("#review-time .headline")).toContainText("3.4 hours");
+});
+
+test("the repository page shows how few people the merged work rests on", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const panel = page.locator("#bus-factor");
+  await expect(panel.locator(".headline")).toContainText("2 people opened half of the merged pull requests");
+  await expect(panel.getByRole("img")).toHaveAttribute("aria-label", /top person opened 34%/);
+  await panel.getByRole("link", { name: "gaearon" }).click();
+  await expect(page).toHaveURL(/#\/dev\/gaearon$/);
+});
+
+test("the health score shows its parts, and its query opens on the SQL page", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const panel = page.locator("#health");
+  await expect(panel.locator(".headline")).toContainText("39 out of 100, from 4 of 5 parts");
+  await expect(panel.getByRole("row", { name: /Release frequency/ })).toContainText("Not counted");
+  await panel.getByRole("link", { name: "open the query" }).click();
+  await expect(page).toHaveURL(/#\/sql\?q=/);
+  await expect(page.locator("textarea").first()).toHaveValue(/release_days_before/);
+});
+
+test("the star check runs on request and compares with all of GitHub", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const panel = page.locator("#star-accounts");
+  await panel.getByRole("button", { name: "Check the stars" }).click();
+  await expect(panel.locator(".headline")).toContainText("42% of the stars in 12 months");
+  await expect(panel.locator(".finding")).toContainText("Jan 2026 (60% of 350 stars)");
+  await expect(panel.getByRole("img")).toHaveAttribute("aria-label", /against 5% across GitHub/);
+});
+
+test("the repository page lists releases with the work between them", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const panel = page.locator("#releases");
+  await expect(panel.locator(".headline")).toContainText("61 days between releases");
+  await expect(panel.getByRole("row", { name: /v19\.0\.3, v19\.1\.4, v19\.2\.2 and 2 more/ })).toContainText("6");
+  await expect(panel).not.toContainText("rc.1");
+});
+
+test("the comparison can start every repository at its first month, and the address keeps the choice", async ({
+  page,
+}) => {
+  await page.goto("/#/compare?repos=facebook/react,vuejs/core");
+  await expect(page.locator("#race canvas")).toBeVisible();
+  await page.getByRole("button", { name: "By age" }).click();
+  await expect(page.locator("#race .caveat")).toContainText("Month 1 is the first month with a star");
+  await expect(page).toHaveURL(/align=age/);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "By age" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "By date" }).click();
+  await expect(page.locator("#race .caveat")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/align/);
+});
+
+test("the repository page ranks activity among similar repositories", async ({ page }) => {
+  await page.goto("/#/repo/facebook/react");
+  const panel = page.locator("#peers");
+  await expect(panel.getByRole("row", { name: /New stars/ })).toContainText("75%");
+  await expect(panel.locator(".caveat")).toContainText("80,000 to 400,000 stars, first starred from 2012 to 2016");
 });

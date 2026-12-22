@@ -69,3 +69,20 @@ test("the built-in answers run against the real schema", { timeout: 90_000 }, as
     assert.ok(body.result.rows > 0, question);
   }
 });
+
+test("merged pull requests are counted in the newest data", { timeout: 60_000 }, async () => {
+  // Guards against another change in how GH Archive records merges (docs/data-notes.md).
+  const flow = await get("/api/repo/facebook/react/flow");
+  const last = flow.points.at(-1);
+  assert.ok(last.prs_merged > 0, `facebook/react shows no merged pull requests in ${last.month}`);
+});
+
+test("coverage returns two years of weeks up to the newest event", { timeout: 90_000 }, async () => {
+  const c = await get("/api/coverage");
+  assert.ok(c.weeks.length >= 100, `only ${c.weeks.length} weeks`);
+  assert.ok(c.newest > c.end, "the source has events after the data end");
+  assert.ok(
+    c.weeks.every((w) => w.events > 0),
+    "every week has events"
+  );
+});

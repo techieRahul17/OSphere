@@ -13,6 +13,19 @@ const json = async (res) => ({ status: res.status, headers: res.headers, body: a
 const lastSql = () => mock.requests.at(-1);
 
 describe("service endpoints", () => {
+  test("GET /api/coverage returns weekly totals up to the newest event and the source notes", async () => {
+    const { status, body } = await json(await app.get("/api/coverage"));
+    assert.equal(status, 200);
+    assert.equal(body.end, "2026-03-01 00:00:00");
+    assert.equal(body.newest, "2026-12-16 14:59:58");
+    assert.equal(body.weeks.length, 4);
+    assert.deepEqual(Object.keys(body.weeks[0]), ["week", "events", "stars", "prs_opened", "prs_merged", "pushes"]);
+    assert.ok(body.notes.some((n) => n.title === "No merge data" && n.to === "2025-12-02"));
+    const sql = mock.requests.findLast((r) => r.sql.includes("AS week"));
+    assert.match(sql.sql, /INTERVAL \{weeks:UInt16\} WEEK/);
+    assert.equal(sql.params.weeks, "104");
+  });
+
   test("GET /api/live answers without touching ClickHouse", async () => {
     const n = mock.requests.length;
     const { status, body } = await json(await app.get("/api/live"));
@@ -96,6 +109,100 @@ describe("repository", () => {
     assert.equal(status, 200);
     assert.equal(body.found, false);
     assert.equal(body.redirect, undefined);
+  });
+
+  test("releases are listed by day with the work since the one before", async () => {
+    const { body } = await json(await app.get(base + "/releases"));
+    assert.equal(body.points.length, 24);
+    assert.deepEqual(body.points.at(-3), { month: "2025-12-01", stable_days: 2, prerelease_days: 0 });
+    assert.deepEqual(body.points.at(-2), { month: "2026-01-01", stable_days: 0, prerelease_days: 1 });
+    assert.equal(body.only_prereleases, false);
+    assert.equal(body.median_days_between, 61);
+    assert.deepEqual(
+      body.releases.map((r) => [r.day, r.tag_count, r.days_since_previous, r.merged_since_previous]),
+      [
+        ["2026-02-10", 1, 61, 40],
+        ["2025-12-11", 5, 8, 6],
+        ["2025-12-03", 1, 128, null], // covers the weeks without merge data
+        ["2025-07-28", 1, null, null],
+      ]
+    );
+  });
+
+  test("peers ranks every metric and counts silent peers as zero", async () => {
+    const { body } = await json(await app.get(base + "/peers"));
+    assert.equal(body.peers.count, 4);
+    assert.deepEqual(body.metrics[0], { id: "stars", value: 5000, median: 2500, percentile: 75 });
+    assert.equal(body.metrics.find((m) => m.id === "contributors").percentile, 100);
+    assert.equal(body.metrics.find((m) => m.id === "prs").percentile, 13); // tied with the silent peer
+    const small = await json(await app.get("/api/repo/nobody/nothing/peers"));
+    assert.equal(small.body.peers, null);
+  });
+
+  test("health averages the parts that have data and shows its inputs and query", async () => {
+    const { body } = await json(await app.get(base + "/health"));
+    assert.deepEqual(
+      body.parts.map((p) => [p.id, p.score]),
+      [
+        ["review", 57],
+        ["merge_rate", 8],
+        ["growth", 49],
+        ["bus_factor", 43],
+        ["releases", null],
+      ]
+    );
+    assert.equal(body.score, 39);
+    assert.equal(body.inputs.merged_rated, 465);
+    assert.match(body.sql, /repo_name IN \['facebook\/react'\]/);
+    assert.doesNotMatch(body.sql, /[{}]/);
+  });
+
+  test("star accounts marks only months with enough accounts and a share far above GitHub's", async () => {
+    const { body } = await json(await app.get(base + "/star-accounts"));
+    assert.equal(body.points.length, 12);
+    assert.deepEqual(body.points.at(-2), {
+      month: "2026-01-01",
+      stars: 350,
+      sampled: 100,
+      share: 0.6,
+      github_share: 0.05,
+      unusual: true,
+    });
+    const december = body.points.at(-3); // 19 of 20 accounts, but too few to judge
+    assert.deepEqual([december.share, december.unusual], [null, false]);
+    assert.equal(body.points.at(-1).unusual, false);
+    assert.equal(body.share, 0.415);
+    assert.equal(body.github_share, 0.05);
+  });
+
+  test("bus factor gives shares, and no figure for months with too few merges", async () => {
+    const { body } = await json(await app.get(base + "/bus-factor"));
+    assert.equal(body.points.length, 24);
+    assert.deepEqual(body.points.at(-1), {
+      month: "2026-02-01",
+      merged: 400,
+      people: 48,
+      bus_factor: 2,
+      top1: 0.335,
+      top3: 0.62,
+      top5: 0.755,
+    });
+    const december = body.points.at(-3);
+    assert.equal(december.merged, 12);
+    assert.equal(december.bus_factor, null);
+    assert.equal(december.top1, null);
+    assert.deepEqual(body.leaders[0], { login: "gaearon", merged: 134 });
+  });
+
+  test("lifecycle keeps every month, and hides medians of small samples", async () => {
+    const { body } = await json(await app.get(base + "/lifecycle"));
+    assert.equal(body.points.length, 24);
+    assert.equal(body.points.at(-1).month, "2026-02-01");
+    assert.equal(body.points.at(-1).merge_p50_hours, 7);
+    const october = body.points.find((p) => p.month === "2025-10-01");
+    assert.equal(october.merge_sample, 3);
+    assert.equal(october.merge_p50_hours, null);
+    assert.equal(body.year.merged, 860);
   });
 
   test("stars, flow, heatmap and contributors", async () => {

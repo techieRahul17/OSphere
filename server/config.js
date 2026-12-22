@@ -30,6 +30,10 @@ export const config = Object.freeze({
     timeoutMs: int(env.CLICKHOUSE_TIMEOUT_MS, 30000),
   }),
 
+  // Read trending, compare, star history and monthly flow from the daily rollups in clickhouse/schema.sql.
+  // Only for an owned cluster: the public playground has the raw table alone.
+  rollups: flag(env.OSPHERE_ROLLUPS, false),
+
   // The analytics "now". The public playground's coverage drops sharply from March 2026 onward,
   // so by default every "last N days" window ends at 2026-03-01 00:00:00 UTC.
   // Set OSPHERE_DATA_END=auto to follow max(created_at) on a fully ingested cluster.
@@ -39,6 +43,13 @@ export const config = Object.freeze({
     enabled: flag(env.OSPHERE_AI, true),
     model: env.OSPHERE_AI_MODEL || "claude-opus-5-5",
     effort: env.OSPHERE_AI_EFFORT || "medium",
+  }),
+
+  // Repository facts and current totals (server/github.js). Works without a token at 60 requests an hour.
+  github: Object.freeze({
+    enabled: flag(env.OSPHERE_GITHUB, true),
+    url: (env.OSPHERE_GITHUB_URL || "https://api.github.com").replace(/\/+$/, ""),
+    token: env.OSPHERE_GITHUB_TOKEN || "",
   }),
 
   rateLimit: Object.freeze({

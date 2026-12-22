@@ -12,9 +12,11 @@ OSphere is an analytics site for public GitHub activity. A Node.js server (`serv
 npm ci                 install
 npm start              run on http://localhost:4317 (public ClickHouse playground, no credentials needed)
 npm run check          lint + all tests with coverage gates + docs check. Must pass before you ask for review.
+npm run test:clickhouse  schema, loader and queries on a real server (needs OSPHERE_TEST_CLICKHOUSE_URL; CI has one)
 npm run test:e2e       browser tests (needs `npx playwright install chromium` once)
 npm run format         fix formatting
 npm run docs           regenerate FEATURE_MAP.md after editing web/js/features.js
+npm run ingest         GH Archive loader for an owned cluster (docs/ingest.md)
 ```
 
 ## Rules
@@ -37,7 +39,7 @@ npm run docs           regenerate FEATURE_MAP.md after editing web/js/features.j
 ### Web
 
 - All interpolated values go through `esc()` (or helpers that use it). No inline scripts, no inline event handlers, no third-party scripts, fonts or styles: the Content Security Policy forbids them and browser tests fail on violations.
-- Pure logic belongs in modules without DOM access (`ui.js`, `chartplan.js`) so it can be unit-tested.
+- Pure logic belongs in modules without DOM access (`ui.js`, `chartplan.js`, `dial.js`) so it can be unit-tested.
 - Design language: slate surfaces, IBM Plex, amber only for stars and primary actions. No emoji, no gradients, no decorative icons. Sentence case for all labels. Copy describes what things do in plain words.
 
 ### Product data

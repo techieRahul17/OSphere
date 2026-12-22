@@ -10,6 +10,7 @@ export async function startApp(env = {}) {
     CLICKHOUSE_USER: "tester",
     OSPHERE_AI: "off",
     OSPHERE_LOG_REQUESTS: "off",
+    OSPHERE_GITHUB: "off",
     OSPHERE_DATA_END: "2026-03-01 00:00:00",
     OSPHERE_RATE_ASK: "1000",
     OSPHERE_RATE_SQL: "1000",

@@ -1,7 +1,7 @@
 // OSphere HTTP application: JSON API under /api and the static web app from /web. No framework needed.
 // createApp() returns an http.Server that is not listening yet; server/index.js starts it, tests start their own.
 import http from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
@@ -10,6 +10,8 @@ import * as Q from "./queries.js";
 import { guardSql, SqlGuardError } from "./sqlGuard.js";
 import { questionToSql, repoBrief, aiStatus } from "./ai/index.js";
 import { RateLimiter, clientKey } from "./http/rateLimit.js";
+import { repoMetadata } from "./github.js";
+import { StaticCache, pickEncoding, compressSync, notModified, MIN_COMPRESS_BYTES } from "./http/compression.js";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const WEB = path.join(root, "web");
@@ -130,6 +132,7 @@ async function readJson(req) {
 }
 
 export function createApp() {
+  const statics = new StaticCache();
   const limits = {
     ask: new RateLimiter(config.rateLimit.askPerMinute),
     sql: new RateLimiter(config.rateLimit.sqlPerMinute),
@@ -164,6 +167,7 @@ export function createApp() {
       },
     ],
     ["GET", /^\/api\/pulse$/, () => Q.pulse()],
+    ["GET", /^\/api\/coverage$/, () => Q.coverage()],
     ["GET", /^\/api\/trending$/, (m, url) => Q.trending(daysParam(url, [1, 7, 30]))],
     ["GET", /^\/api\/creators$/, (m, url) => Q.risingCreators(daysParam(url, [1, 7, 30]))],
     [
@@ -193,6 +197,13 @@ export function createApp() {
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/flow$/, (m) => Q.repoFlow(repoParam(m[1], m[2]))],
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/heatmap$/, (m) => Q.repoHeatmap(repoParam(m[1], m[2]))],
     ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/contributors$/, (m) => Q.repoContributors(repoParam(m[1], m[2]))],
+    ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/lifecycle$/, (m) => Q.repoLifecycle(repoParam(m[1], m[2]))],
+    ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/bus-factor$/, (m) => Q.repoBusFactor(repoParam(m[1], m[2]))],
+    ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/health$/, (m) => Q.repoHealth(repoParam(m[1], m[2]))],
+    ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/star-accounts$/, (m) => Q.repoStarAccounts(repoParam(m[1], m[2]))],
+    ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/releases$/, (m) => Q.repoReleases(repoParam(m[1], m[2]))],
+    ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/peers$/, (m) => Q.repoPeers(repoParam(m[1], m[2]))],
+    ["GET", /^\/api\/repo\/([^/]+)\/([^/]+)\/metadata$/, (m) => repoMetadata(repoParam(m[1], m[2]))],
     [
       "POST",
       /^\/api\/repo\/([^/]+)\/([^/]+)\/brief$/,
@@ -312,14 +323,25 @@ export function createApp() {
       file = path.join(WEB, "index.html"); // client-side routes fall back to the app shell
       longCache = false;
     }
-    const data = await readFile(file);
-    res.writeHead(200, {
+    const type = MIME[path.extname(file)] || "application/octet-stream";
+    const entry = await statics.get(file, type);
+    const headers = {
       ...SECURITY_HEADERS,
-      "Content-Type": MIME[path.extname(file)] || "application/octet-stream",
-      "Content-Length": data.length,
+      "Content-Type": type,
       "Cache-Control": longCache ? "public, max-age=86400" : "no-cache",
-    });
-    res.end(req.method === "HEAD" ? undefined : data);
+      ETag: entry.etag,
+      Vary: "Accept-Encoding",
+    };
+    if (notModified(req, entry.etag)) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+    const encoding = pickEncoding(req.headers["accept-encoding"]);
+    const body = (encoding && entry.variants[encoding]) || entry.raw;
+    if (body !== entry.raw) headers["Content-Encoding"] = encoding;
+    headers["Content-Length"] = body.length;
+    res.writeHead(200, headers);
+    res.end(req.method === "HEAD" ? undefined : body);
   }
 
   return http.createServer(async (req, res) => {
@@ -353,15 +375,22 @@ export function createApp() {
 }
 
 function send(res, status, body, headers = {}) {
-  const json = JSON.stringify(body);
-  res.writeHead(status, {
+  let payload = Buffer.from(JSON.stringify(body));
+  const out = {
     ...SECURITY_HEADERS,
     "Content-Type": "application/json; charset=utf-8",
-    "Content-Length": Buffer.byteLength(json),
     "Cache-Control": "no-store",
+    Vary: "Accept-Encoding",
     ...headers,
-  });
-  res.end(json);
+  };
+  const encoding = payload.length >= MIN_COMPRESS_BYTES ? pickEncoding(res.req?.headers["accept-encoding"]) : null;
+  if (encoding) {
+    payload = compressSync(payload, encoding);
+    out["Content-Encoding"] = encoding;
+  }
+  out["Content-Length"] = payload.length;
+  res.writeHead(status, out);
+  res.end(res.req?.method === "HEAD" ? undefined : payload);
 }
 
 /** Every API endpoint, for documentation and contract tests. */
@@ -369,6 +398,7 @@ export const API_ROUTES = [
   { method: "GET", path: "/api/live" },
   { method: "GET", path: "/api/health" },
   { method: "GET", path: "/api/pulse" },
+  { method: "GET", path: "/api/coverage" },
   { method: "GET", path: "/api/trending" },
   { method: "GET", path: "/api/creators" },
   { method: "GET", path: "/api/search" },
@@ -377,6 +407,13 @@ export const API_ROUTES = [
   { method: "GET", path: "/api/repo/{owner}/{name}/flow" },
   { method: "GET", path: "/api/repo/{owner}/{name}/heatmap" },
   { method: "GET", path: "/api/repo/{owner}/{name}/contributors" },
+  { method: "GET", path: "/api/repo/{owner}/{name}/lifecycle" },
+  { method: "GET", path: "/api/repo/{owner}/{name}/bus-factor" },
+  { method: "GET", path: "/api/repo/{owner}/{name}/health" },
+  { method: "GET", path: "/api/repo/{owner}/{name}/star-accounts" },
+  { method: "GET", path: "/api/repo/{owner}/{name}/releases" },
+  { method: "GET", path: "/api/repo/{owner}/{name}/peers" },
+  { method: "GET", path: "/api/repo/{owner}/{name}/metadata" },
   { method: "POST", path: "/api/repo/{owner}/{name}/brief" },
   { method: "GET", path: "/api/compare" },
   { method: "GET", path: "/api/developer/{login}" },

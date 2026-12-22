@@ -6,33 +6,28 @@ This page explains the order: why each version comes when it does.
 
 ## Principles
 
-1. **Trust before features.** A number users cannot trust is worse than no number. Data coverage (0.2) and metric definitions (0.3) come before discovery features.
+1. **Trust before features.** A number users cannot trust is worse than no number. Metric definitions (0.3) and data coverage (0.5, phase 1) come before discovery features.
 2. **Measure the assistant before extending it.** The evaluation suite (0.4, phase 1) lands before follow-up questions or reports.
 3. **Every phase is shippable.** A phase ends with a pre-release tag that someone can run.
 4. **The API is a product.** From 0.1 the contract is tested; from 0.7 it is frozen as v1.
 
 ## Versions
 
-| Version | Name                    | Status            | Why now                                                                                                                                                       |
-| ------- | ----------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.1     | Foundation              | Released (v0.1.0) | Proves the product on public data and puts the engineering base in place: parameterized queries, guardrails, contract, tests, CI/CD.                          |
-| 0.2     | Data platform           | Next              | The public playground has coverage gaps (see requirement P1). Nothing built on top is reliable until OSphere owns its data and monitors coverage.             |
-| 0.3     | Repository intelligence | Planned           | Adopters and maintainers ask "is this project healthy?". Lifecycle, bus factor and a transparent health score answer it, and need the reliable data from 0.2. |
-| 0.4     | Assistant               | Planned           | Natural-language answers are popular and risky. An accuracy evaluation suite comes first; only then conversation and reports.                                 |
-| 0.5     | Discovery and community | Planned           | Breakout detection and collections depend on the trustworthy metrics of 0.3.                                                                                  |
-| 0.6     | Accounts and teams      | Planned           | Watchlists and alerts turn a reference site into a daily tool; they need stable metrics to alert on.                                                          |
-| 0.7     | Platform and API        | Planned           | Keys, quotas, export, widgets and an MCP server; the API is frozen as v1.                                                                                     |
-| 1.0     | General availability    | Planned           | Service level objectives, accessibility audit, light theme, small screens, security review.                                                                   |
+| Version | Name                    | Status            | Why now                                                                                                                                                                                      |
+| ------- | ----------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1     | Foundation              | Released (v0.1.0) | Proves the product on public data and puts the engineering base in place: parameterized queries, guardrails, contract, tests, CI/CD.                                                         |
+| 0.3     | Repository intelligence | Released (v0.3.0) | Adopters and maintainers ask "is this project healthy?". Lifecycle, bus factor and a transparent health score answer it.                                                                     |
+| 0.4     | Assistant               | In progress       | Natural-language answers are popular and risky. An accuracy evaluation suite comes first; only then conversation and reports.                                                                |
+| 0.5     | Discovery and community | Planned           | Breakout detection needs complete, recent data. GitHub's public event feed has thinned since March 2026 (requirement P1), so this version also brings OSphere's own cluster into production. |
+| 0.6     | Accounts and teams      | Planned           | Watchlists and alerts turn a reference site into a daily tool; they need stable metrics to alert on.                                                                                         |
+| 0.7     | Platform and API        | Planned           | Keys, quotas, export, widgets and an MCP server; the API is frozen as v1.                                                                                                                    |
+| 1.0     | General availability    | Planned           | Service level objectives, accessibility audit, light theme, small screens, security review.                                                                                                  |
 
-## Phase plans for the next version
+## What happened to version 0.2
 
-### 0.2 Data platform
+Version 0.2, "Data platform", was built up to `v0.2.0-beta.1` and has no final release. Its code ships in 0.3.0: the hourly loader, the daily rollups, the coverage monitor and the GitHub facts. CI tests all of it on a real ClickHouse server. It has not run in production, because there is no production cluster yet, so rollups are off by default and the public site reads the public dataset.
 
-| Phase                 | Tag              | Work                                                                                                            | Done when                                                           |
-| --------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 1 Cluster and ingest  | `v0.2.0-alpha.N` | Provision ClickHouse from `clickhouse/schema.sql`; hourly GH Archive loader with gap detection and replay.      | Seven days of hourly loads with no unexplained gap.                 |
-| 2 Rollups and cutover | `v0.2.0-beta.N`  | Materialized daily rollups; trending, compare and star history read from rollups; coverage monitor with alerts. | Rollup endpoints p95 under 800 ms; coverage alert fires in a drill. |
-| 3 Enrichment          | `v0.2.0-rc.N`    | GitHub metadata (language, topics, license); full backfill; `OSPHERE_DATA_END=auto` in production.              | Exit criteria in FEATURE_MAP.md met for 30 days.                    |
+The work that needs a cluster moved to 0.5, phase 1, with its exit criteria unchanged: data lag under 2 hours for 30 days, 95% of rollup requests under 800 ms, and no unalerted gap. See [ADR 0010](adr/0010-server-checks-after-0-3.md).
 
 ## Changing the plan
 

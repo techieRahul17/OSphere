@@ -60,7 +60,7 @@ Branch names use the issue number where there is one: `feature/42-pr-lifecycle`,
 For `main` and `develop`:
 
 - Require a pull request before merging, with 1 approval from a code owner.
-- Require status checks: `Lint`, `Test (Node 22)`, `Test (Node 24)`, `Browser tests`, `Docs in sync`, `Pull request title`, `CodeQL`.
+- Require status checks: `Lint`, `Test (Node 22)`, `Test (Node 24)`, `Browser tests`, `Real ClickHouse`, `Container image builds`, `Docs in sync`, `Pull request title`, `CodeQL`.
 - Require branches to be up to date before merging.
 - Block force pushes and deletion.
 - For `main` only: restrict who can push to release managers.
