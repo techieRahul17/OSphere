@@ -1,0 +1,155 @@
+// Runs clickhouse/schema.sql, the loader and the API's own queries against a real ClickHouse server.
+// Needs OSPHERE_TEST_CLICKHOUSE_URL (an administrator on a throwaway server); skipped without it. CI provides one.
+// Everything happens in the database "osphere_test", which is dropped before and after.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { parseHour } from "../../ingest/hours.js";
+import { startMockArchive } from "../helpers/mock-ingest.js";
+import * as E from "../fixtures/gharchive-events.js";
+
+const url = process.env.OSPHERE_TEST_CLICKHOUSE_URL;
+const user = process.env.OSPHERE_TEST_CLICKHOUSE_USER || "default";
+const password = process.env.OSPHERE_TEST_CLICKHOUSE_PASSWORD || "";
+const skip = url ? false : "OSPHERE_TEST_CLICKHOUSE_URL is not set";
+const DB = "osphere_test";
+
+// The server reads its configuration once, at import, and the writer shares code with it: set it before importing either.
+Object.assign(process.env, {
+  CLICKHOUSE_URL: url ?? "http://127.0.0.1:1",
+  CLICKHOUSE_USER: user,
+  CLICKHOUSE_PASSWORD: password,
+  CLICKHOUSE_DATABASE: DB,
+  OSPHERE_DATA_END: "2026-02-11 00:00:00",
+  OSPHERE_AI: "off",
+  OSPHERE_LOG_REQUESTS: "off",
+});
+const { createWriter } = await import("../../ingest/writer.js");
+const { loadHour, loadRange, findGaps, lastDoneHour, HOUR_TABLES } = await import("../../ingest/loader.js");
+const LOADER = "osphere_test_loader";
+const LOADER_PASSWORD = "loader-test-only";
+
+const H15 = parseHour("2026-02-10T15");
+const H17 = parseHour("2026-02-10T17");
+let admin;
+let loader;
+let archive;
+
+/** The schema's statements, moved to the test database. Role names stay as they are. */
+const statements = () =>
+  readFileSync(new URL("../../clickhouse/schema.sql", import.meta.url), "utf8")
+    .replace(/^\s*--.*$/gm, "")
+    .replace(/\bosphere(?=[.;])/g, DB)
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+const justNow = () => new Date().toISOString().slice(0, 23).replace("T", " ");
+const one = async (sql) => (await admin.select(sql))[0];
+const totals = async () => ({
+  raw: (await one("SELECT count() AS n FROM github_events")).n,
+  byActor: (await one("SELECT sum(events) AS n FROM actor_daily")).n,
+  stars: (await one("SELECT sum(stars) AS n FROM repo_daily")).n,
+  merged: (await one("SELECT sum(prs_merged) AS n FROM repo_daily")).n,
+});
+
+before(async () => {
+  if (skip) return;
+  const root = createWriter({ url, user, password, database: "default" });
+  await root.exec(`DROP DATABASE IF EXISTS ${DB} SYNC`);
+  for (const sql of statements()) await root.exec(sql);
+  await root.exec(`DROP USER IF EXISTS ${LOADER}`);
+  await root.exec(`CREATE USER ${LOADER} IDENTIFIED WITH sha256_password BY '${LOADER_PASSWORD}'`);
+  await root.exec(`GRANT osphere_loader TO ${LOADER}`);
+  await root.exec(`SET DEFAULT ROLE osphere_loader TO ${LOADER}`);
+  admin = createWriter({ url, user, password, database: DB });
+  loader = createWriter({ url, user: LOADER, password: LOADER_PASSWORD, database: DB });
+  const lines = E.ALL.map((e) => JSON.stringify(e));
+  archive = await startMockArchive({ "2026-02-10-15": lines, "2026-02-10-16": lines });
+});
+
+after(async () => {
+  await archive?.close();
+  if (!admin) return;
+  await admin.exec(`DROP USER IF EXISTS ${LOADER}`);
+  await admin.exec(`DROP DATABASE IF EXISTS ${DB} SYNC`);
+});
+
+test("the schema can be applied twice", { skip }, async () => {
+  for (const sql of statements()) await admin.exec(sql);
+});
+
+test("the loader role is enough to load a range, and the log has no gaps", { skip }, async () => {
+  const { failed, results } = await loadRange(H15, H17, { writer: loader, archive: archive.url, retries: 0 });
+  assert.equal(failed, null);
+  assert.deepEqual(
+    results.map((r) => r.rows),
+    [E.ALL.length, E.ALL.length]
+  );
+  assert.equal((await findGaps(loader, H15, H17)).missing.length, 0);
+  assert.equal(await lastDoneHour(loader), "2026-02-10 16:00:00");
+});
+
+test("rollups agree with the raw events", { skip }, async () => {
+  const t = await totals();
+  const raw = await one(
+    "SELECT countIf(event_type = 'WatchEvent') AS stars, countIf(event_type = 'PullRequestEvent' AND merged = 1) AS merged FROM github_events"
+  );
+  assert.equal(t.raw, E.ALL.length * 2);
+  assert.equal(t.byActor, t.raw);
+  assert.equal(t.stars, raw.stars);
+  assert.equal(t.merged, raw.merged);
+  assert.ok(t.stars > 0 && t.merged > 0);
+});
+
+test("replaying and repairing an hour leaves every table with the same totals", { skip }, async () => {
+  const before = await totals();
+  await loadHour(H15, { writer: loader, archive: archive.url, replay: true });
+  assert.deepEqual(await totals(), before, "after a replay");
+
+  // An attempt that died after its first batch: logged as started, with rows already in place.
+  await loader.insert("ingest_log", [
+    { hour: "2026-02-10 15:00:00", status: "started", rows: 0, skipped: 0, at: justNow(), source: "" },
+  ]);
+  assert.equal((await findGaps(loader, H15, H17)).missing.length, 1, "an interrupted hour is a gap");
+  await loadHour(H15, { writer: loader, archive: archive.url });
+  assert.deepEqual(await totals(), before, "after a repair");
+  assert.equal((await findGaps(loader, H15, H17)).missing.length, 0, "the repaired hour is no longer a gap");
+});
+
+test("the loader role cannot drop tables or read other databases", { skip }, async () => {
+  for (const table of HOUR_TABLES) await assert.rejects(loader.exec(`DROP TABLE ${table}`), /Not enough privileges/);
+  await assert.rejects(loader.exec("CREATE TABLE extra (x UInt8) ENGINE = Memory"), /Not enough privileges/);
+});
+
+test("every catalog query runs on the owned schema", { skip }, async () => {
+  const { createApp } = await import("../../server/app.js");
+  const app = createApp();
+  await new Promise((r) => app.listen(0, "127.0.0.1", r));
+  try {
+    const base = `http://127.0.0.1:${app.address().port}`;
+    const paths = [
+      "/api/health",
+      "/api/pulse",
+      "/api/coverage",
+      "/api/trending?days=7",
+      "/api/creators?days=7",
+      "/api/search?q=exam",
+      "/api/repo/example/app/overview",
+      "/api/repo/example/app/stars",
+      "/api/repo/example/app/flow",
+      "/api/repo/example/app/heatmap",
+      "/api/repo/example/app/contributors",
+      "/api/developer/ana-dev",
+      "/api/compare?repos=example/app,example/other",
+    ];
+    for (const path of paths) {
+      const res = await fetch(base + path);
+      assert.equal(res.status, 200, `${path}: ${await res.text()}`);
+    }
+    const trending = await (await fetch(`${base}/api/trending?days=7`)).json();
+    assert.equal(trending.repos[0].repo, "example/app");
+  } finally {
+    await new Promise((r) => app.close(r));
+  }
+});

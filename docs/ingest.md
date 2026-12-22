@@ -19,7 +19,7 @@ Each hour is loaded exactly once:
 
 1. If the hour's latest status in `ingest_log` is `done`, it is skipped (unless you replay it).
 2. The archive file is opened. If GH Archive has not published it yet, nothing is written and the hour stays a gap.
-3. If an earlier attempt left the hour `started`, or you are replaying it, the hour's rows are deleted first (`file_time` identifies them).
+3. If an earlier attempt left the hour `started`, or you are replaying it, the hour's rows are deleted first, from `github_events` and from both daily rollups (`file_time` identifies them in all three). Materialized views do not see deletes, so without this a reloaded hour would be counted twice in the rollups.
 4. A `started` row is logged, the events are inserted, and a `done` row is logged with the row counts.
 
 A run that dies at any point leaves the hour `started`, and the next run redoes it. A range stops at the first hour that keeps failing after three retries, so a `done` hour never sits after an unexplained hole.
@@ -57,7 +57,7 @@ npm run ingest -- latest --since 2026-01-01                   first run: start f
 npm run ingest -- gaps --from 2026-01-01 --to 2026-03-01      list hours that are not loaded
 ```
 
-Output is one JSON object per line, ready for a log collector. Exit codes: `0` success, `1` a load failed or gaps were found, `2` bad usage or configuration. The same commands run in the container image: `docker run --env-file .env ghcr.io/techieRahul17/osphere node scripts/ingest.js latest`.
+Output is one JSON object per line, ready for a log collector. Exit codes: `0` success, `1` a load failed or gaps were found, `2` bad usage or configuration. The same commands run in the container image: `docker run --env-file .env ghcr.io/techierahul17/osphere node scripts/ingest.js latest`.
 
 ## Run it every hour
 

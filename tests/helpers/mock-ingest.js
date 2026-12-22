@@ -76,15 +76,21 @@ export async function startMockWriter() {
         state.events = state.events.filter((e) => e.file_time !== param("ft"));
         return ok();
       }
-      if (sql.includes("FROM ingest_log") && sql.includes("argMax(status, at) AS status")) {
+      if (/^ALTER TABLE (repo_daily|actor_daily) DELETE WHERE file_time/.test(sql)) return ok();
+      if (sql.includes("FROM ingest_log") && sql.includes("argMax(status, at) AS latest_status")) {
         const latest = latestStatuses(state.log);
         return json(
-          [...latest].filter(([h]) => h >= param("from") && h < param("to")).map(([hour, status]) => ({ hour, status }))
+          [...latest]
+            .filter(([h]) => h >= param("from") && h < param("to"))
+            .map(([hour, status]) => ({
+              hour_text: hour,
+              latest_status: status,
+            }))
         );
       }
       if (sql.includes("max(hour)")) {
         const done = [...latestStatuses(state.log)].filter(([, s]) => s === "done").map(([h]) => h);
-        return json([{ hour: done.sort().at(-1) ?? "1970-01-01 00:00:00", n: done.length }]);
+        return json([{ newest_hour: done.sort().at(-1) ?? "1970-01-01 00:00:00", n: done.length }]);
       }
       res.writeHead(400).end(`Code: 62. DB::Exception: Mock does not understand: ${sql.slice(0, 80)}`);
     });

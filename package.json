@@ -23,6 +23,7 @@
     "test:unit": "node --test \"tests/unit/**/*.test.js\"",
     "test:integration": "node --test \"tests/integration/**/*.test.js\"",
     "test:contract": "node --test \"tests/contract/**/*.test.js\"",
+    "test:clickhouse": "node --test \"tests/clickhouse/**/*.test.js\"",
     "test:e2e": "playwright test",
     "test:live": "node --test \"tests/live/**/*.test.js\"",
     "docs": "node scripts/build-feature-map.js",

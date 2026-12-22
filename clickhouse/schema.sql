@@ -69,10 +69,13 @@ CREATE TABLE IF NOT EXISTS osphere.ingest_log
 ENGINE = MergeTree
 ORDER BY (hour, at);
 
--- 2. Daily per-repo rollup (powers trending, star history and compare in milliseconds)
+-- 2. Daily per-repo rollup (powers trending, star history and compare in milliseconds).
+-- Materialized views see inserts, not deletes. Rollup rows therefore keep the archive hour they came from, so the
+-- loader can remove an hour from the raw table and the rollups before loading it again. Always read with sum().
 CREATE TABLE IF NOT EXISTS osphere.repo_daily
 (
     day           Date,
+    file_time     DateTime,
     repo_name     LowCardinality(String),
     stars         UInt64,
     forks         UInt64,
@@ -84,11 +87,12 @@ CREATE TABLE IF NOT EXISTS osphere.repo_daily
 )
 ENGINE = SummingMergeTree
 PARTITION BY toYYYYMM(day)
-ORDER BY (repo_name, day);
+ORDER BY (repo_name, day, file_time);
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS osphere.repo_daily_mv TO osphere.repo_daily AS
 SELECT
     toDate(created_at)                                                    AS day,
+    file_time,
     repo_name,
     countIf(event_type = 'WatchEvent')                                    AS stars,
     countIf(event_type = 'ForkEvent')                                     AS forks,
@@ -98,12 +102,13 @@ SELECT
     countIf(event_type = 'IssuesEvent' AND action = 'closed')             AS issues_closed,
     countIf(event_type = 'PushEvent')                                     AS pushes
 FROM osphere.github_events
-GROUP BY day, repo_name;
+GROUP BY day, file_time, repo_name;
 
 -- 3. Daily per-developer rollup (powers developer profiles)
 CREATE TABLE IF NOT EXISTS osphere.actor_daily
 (
     day         Date,
+    file_time   DateTime,
     actor_login LowCardinality(String),
     repo_name   LowCardinality(String),
     events      UInt64,
@@ -112,22 +117,25 @@ CREATE TABLE IF NOT EXISTS osphere.actor_daily
 )
 ENGINE = SummingMergeTree
 PARTITION BY toYYYYMM(day)
-ORDER BY (actor_login, day, repo_name);
+ORDER BY (actor_login, day, repo_name, file_time);
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS osphere.actor_daily_mv TO osphere.actor_daily AS
 SELECT
     toDate(created_at)                                             AS day,
+    file_time,
     actor_login,
     repo_name,
     count()                                                        AS events,
     countIf(event_type = 'PullRequestEvent' AND action = 'opened') AS prs_opened,
     countIf(event_type = 'PushEvent')                              AS pushes
 FROM osphere.github_events
-GROUP BY day, actor_login, repo_name;
+GROUP BY day, file_time, actor_login, repo_name;
 
 -- 4. Loader role: appends events and its own log, and removes the rows of an interrupted hour.
 CREATE ROLE IF NOT EXISTS osphere_loader;
 GRANT SELECT, INSERT, ALTER DELETE ON osphere.github_events TO osphere_loader;
+GRANT SELECT, INSERT, ALTER DELETE ON osphere.repo_daily TO osphere_loader;
+GRANT SELECT, INSERT, ALTER DELETE ON osphere.actor_daily TO osphere_loader;
 GRANT SELECT, INSERT ON osphere.ingest_log TO osphere_loader;
 
 -- 5. Read-only role for the OSphere API and the AI SQL playground

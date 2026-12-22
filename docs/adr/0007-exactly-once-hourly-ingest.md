@@ -9,7 +9,7 @@ Version 0.2 replaces the public ClickHouse playground with an owned cluster, so 
 ## Decision
 
 - The unit of loading is one archive hour. Every row carries its hour in `file_time`.
-- `osphere.ingest_log` records each hour's state changes (`started`, `done`). The latest state decides what happens next: `done` hours are skipped; `started` hours had a failed attempt and are deleted (`ALTER TABLE ... DELETE WHERE file_time = ...`, synchronous) before loading again.
+- `osphere.ingest_log` records each hour's state changes (`started`, `done`). The latest state decides what happens next: `done` hours are skipped; `started` hours had a failed attempt and are deleted (`ALTER TABLE ... DELETE WHERE file_time = ...`, synchronous) before loading again. The daily rollups carry `file_time` too and are cleared in the same step, because materialized views do not see deletes.
 - Unpublished hours write nothing, so "gaps" are simply hours in a range that are not `done`.
 - A range stops at the first hour that keeps failing, so the log never shows a done hour after an unexplained hole.
 - The loader is a plain Node.js script with no dependencies, shipped in the same image as the server, and runnable from cron, systemd or GitHub Actions.
