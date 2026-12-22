@@ -56,6 +56,16 @@ export const SOURCE_NOTES = Object.freeze([
   }),
 ]);
 
+// Reading from the daily rollups (config.rollups). Rules that keep the numbers equal to the raw table's:
+// - always sum(), because rows of one key may not be merged yet;
+// - bound windows by file_time, the archive hour, so a data end within a day still works;
+// - qualify columns (r.stars): an alias with the same name would otherwise be read inside the aggregate;
+// - anything counted by unique account still comes from the raw table, since rollups hold event counts.
+const ROLLUP_WINDOW = `r.day >= toDate({end:DateTime} - INTERVAL {days:UInt16} DAY)
+       AND r.file_time >= toStartOfHour({end:DateTime} - INTERVAL {days:UInt16} DAY) AND r.file_time < {end:DateTime}`;
+/** Trending candidates taken from the rollup. An account can star twice, so the final order needs some slack. */
+const TRENDING_CANDIDATES = 500;
+
 // ---------------------------------------------------------------- Explore
 
 export async function pulse() {
@@ -82,38 +92,49 @@ export async function pulse() {
   return { end, series: series.data, totals: totals.data[0], statistics: totals.statistics };
 }
 
-export async function trending(days) {
+export async function trending(days, { rollups = config.rollups } = {}) {
   const end = await dataEnd();
+  const candidates = rollups
+    ? `AND repo_name IN (
+         SELECT r.repo_name FROM repo_daily AS r WHERE ${ROLLUP_WINDOW}
+         GROUP BY r.repo_name ORDER BY sum(r.stars) DESC LIMIT ${TRENDING_CANDIDATES}
+       )`
+    : "";
   const top = await query(
     `SELECT repo_name, uniq(actor_login) AS stars
      FROM github_events
      WHERE event_type = 'WatchEvent'
        AND created_at >= {end:DateTime} - INTERVAL {days:UInt16} DAY AND created_at < {end:DateTime}
-     GROUP BY repo_name ORDER BY stars DESC LIMIT 25`,
+       ${candidates}
+     GROUP BY repo_name ORDER BY stars DESC, repo_name LIMIT 25`,
     { end, days }
   );
   const repos = top.data.map((r) => r.repo_name);
   if (!repos.length) return { end, days, repos: [] };
 
   const detail = await query(
-    `SELECT repo_name, toString(toDate(created_at)) AS d,
-            countIf(event_type = 'WatchEvent') AS stars,
-            countIf(event_type = 'ForkEvent') AS forks,
-            countIf(event_type = 'PullRequestEvent' AND action = 'opened') AS prs,
-            uniqIf(actor_login, event_type IN ${CONTRIB_EVENTS}) AS people
-     FROM github_events
-     WHERE repo_name IN {repos:Array(String)}
-       AND created_at >= {end:DateTime} - INTERVAL {days:UInt16} DAY AND created_at < {end:DateTime}
-     GROUP BY repo_name, d ORDER BY d`,
+    rollups
+      ? `SELECT r.repo_name AS repo_name, toString(r.day) AS d,
+                sum(r.stars) AS stars, sum(r.forks) AS forks, sum(r.prs_opened) AS prs
+         FROM repo_daily AS r
+         WHERE r.repo_name IN {repos:Array(String)} AND ${ROLLUP_WINDOW}
+         GROUP BY repo_name, d ORDER BY d`
+      : `SELECT repo_name, toString(toDate(created_at)) AS d,
+                countIf(event_type = 'WatchEvent') AS stars,
+                countIf(event_type = 'ForkEvent') AS forks,
+                countIf(event_type = 'PullRequestEvent' AND action = 'opened') AS prs
+         FROM github_events
+         WHERE repo_name IN {repos:Array(String)}
+           AND created_at >= {end:DateTime} - INTERVAL {days:UInt16} DAY AND created_at < {end:DateTime}
+         GROUP BY repo_name, d ORDER BY d`,
     { end, days, repos }
   );
 
-  const byRepo = new Map(repos.map((r) => [r, { forks: 0, prs: 0, people: 0, daily: new Map() }]));
+  const byRepo = new Map(repos.map((r) => [r, { forks: 0, prs: 0, daily: new Map() }]));
   for (const row of detail.data) {
     const e = byRepo.get(row.repo_name);
     e.forks += n(row.forks);
     e.prs += n(row.prs);
-    e.people = Math.max(e.people, n(row.people));
     e.daily.set(row.d, n(row.stars));
   }
   const dates = dateRange(end, days);
@@ -219,25 +240,41 @@ export async function repoOverview(repo) {
   return out;
 }
 
-export async function repoStars(repo) {
+export async function repoStars(repo, { rollups = config.rollups } = {}) {
   const end = await dataEnd();
   const r = await query(
     `SELECT toString(m) AS month, s AS stars, sum(s) OVER (ORDER BY m) AS total
      FROM (
-       SELECT toStartOfMonth(created_at) AS m, count() AS s
-       FROM github_events
-       WHERE repo_name = {repo:String} AND event_type = 'WatchEvent' AND created_at < {end:DateTime}
-       GROUP BY m
+       ${
+         rollups
+           ? `SELECT toStartOfMonth(r.day) AS m, sum(r.stars) AS s
+              FROM repo_daily AS r
+              WHERE r.repo_name = {repo:String} AND r.file_time < {end:DateTime}
+              GROUP BY m HAVING s > 0`
+           : `SELECT toStartOfMonth(created_at) AS m, count() AS s
+              FROM github_events
+              WHERE repo_name = {repo:String} AND event_type = 'WatchEvent' AND created_at < {end:DateTime}
+              GROUP BY m`
+       }
      ) ORDER BY m`,
     { repo, end }
   );
   return { repo, points: r.data.map((p) => ({ month: p.month, stars: n(p.stars), total: n(p.total) })) };
 }
 
-export async function repoFlow(repo) {
+export async function repoFlow(repo, { rollups = config.rollups } = {}) {
   const end = await dataEnd();
   const r = await query(
-    `SELECT toString(toStartOfMonth(created_at)) AS month,
+    rollups
+      ? `SELECT toString(toStartOfMonth(r.day)) AS month,
+                sum(r.prs_opened) AS prs_opened, sum(r.prs_merged) AS prs_merged,
+                sum(r.issues_opened) AS issues_opened, sum(r.issues_closed) AS issues_closed
+         FROM repo_daily AS r
+         WHERE r.repo_name = {repo:String} AND r.day >= toStartOfMonth({end:DateTime} - INTERVAL 24 MONTH)
+           AND r.file_time < {end:DateTime}
+         GROUP BY month HAVING prs_opened + prs_merged + issues_opened + issues_closed > 0
+         ORDER BY month`
+      : `SELECT toString(toStartOfMonth(created_at)) AS month,
             countIf(event_type = 'PullRequestEvent' AND action = 'opened') AS prs_opened,
             countIf(event_type = 'PullRequestEvent' AND ${MERGED_PR}) AS prs_merged,
             countIf(event_type = 'IssuesEvent' AND action = 'opened') AS issues_opened,
@@ -302,29 +339,51 @@ export async function repoContributors(repo) {
   };
 }
 
-export async function compare(repos) {
+export async function compare(repos, { rollups = config.rollups } = {}) {
   const end = await dataEnd();
-  const [monthly, totals] = await Promise.all([
+  const contributors = `uniqIf(actor_login, event_type IN ${CONTRIB_EVENTS}) AS contributors`;
+  const [monthly, totals, people] = await Promise.all([
     query(
-      `SELECT repo_name, toString(toStartOfMonth(created_at)) AS month, count() AS stars
+      rollups
+        ? `SELECT r.repo_name AS repo_name, toString(toStartOfMonth(r.day)) AS month, sum(r.stars) AS stars
+           FROM repo_daily AS r
+           WHERE r.repo_name IN {repos:Array(String)} AND r.file_time < {end:DateTime}
+           GROUP BY repo_name, month HAVING stars > 0 ORDER BY month`
+        : `SELECT repo_name, toString(toStartOfMonth(created_at)) AS month, count() AS stars
        FROM github_events
        WHERE event_type = 'WatchEvent' AND repo_name IN {repos:Array(String)} AND created_at < {end:DateTime}
        GROUP BY repo_name, month ORDER BY month`,
       { repos, end }
     ),
     query(
-      `SELECT repo_name,
+      rollups
+        ? `SELECT r.repo_name AS repo_name, sum(r.stars) AS stars, sum(r.forks) AS forks,
+                  sum(r.prs_opened) AS prs, sum(r.issues_opened) AS issues,
+                  sumIf(r.stars, r.file_time >= {end:DateTime} - INTERVAL 30 DAY) AS stars_30d
+           FROM repo_daily AS r
+           WHERE r.repo_name IN {repos:Array(String)} AND r.file_time < {end:DateTime}
+           GROUP BY repo_name`
+        : `SELECT repo_name,
               countIf(event_type = 'WatchEvent') AS stars,
               countIf(event_type = 'ForkEvent') AS forks,
               countIf(event_type = 'PullRequestEvent' AND action = 'opened') AS prs,
               countIf(event_type = 'IssuesEvent' AND action = 'opened') AS issues,
-              uniqIf(actor_login, event_type IN ${CONTRIB_EVENTS}) AS contributors,
+              ${contributors},
               countIf(event_type = 'WatchEvent' AND created_at >= {end:DateTime} - INTERVAL 30 DAY) AS stars_30d
        FROM github_events
        WHERE repo_name IN {repos:Array(String)} AND created_at < {end:DateTime}
        GROUP BY repo_name`,
       { repos, end }
     ),
+    rollups
+      ? query(
+          `SELECT repo_name, ${contributors}
+           FROM github_events
+           WHERE event_type IN ${CONTRIB_EVENTS} AND repo_name IN {repos:Array(String)} AND created_at < {end:DateTime}
+           GROUP BY repo_name`,
+          { repos, end }
+        )
+      : null,
   ]);
   const months = [...new Set(monthly.data.map((r) => r.month))].sort();
   const series = repos.map((repo) => {
@@ -333,6 +392,7 @@ export async function compare(repos) {
     return { repo, cumulative: months.map((m) => (total += map.get(m) || 0)) };
   });
   const byRepo = new Map(totals.data.map((t) => [t.repo_name, t]));
+  for (const p of people?.data ?? []) byRepo.set(p.repo_name, { ...byRepo.get(p.repo_name), ...p });
   return {
     end,
     months,

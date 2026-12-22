@@ -128,6 +128,25 @@ test("the loader role cannot drop tables or read other databases", { skip }, asy
   await assert.rejects(loader.exec("CREATE TABLE extra (x UInt8) ENGINE = Memory"), /Not enough privileges/);
 });
 
+test("endpoints answer the same from the rollups as from the raw events", { skip }, async () => {
+  const Q = await import("../../server/queries.js");
+  const repos = ["example/app", "example/other"];
+  const calls = {
+    trending: (o) => Q.trending(7, o),
+    compare: (o) => Q.compare(repos, o),
+    repoStars: (o) => Q.repoStars("example/app", o),
+    repoFlow: (o) => Q.repoFlow("example/app", o),
+  };
+  for (const [name, call] of Object.entries(calls)) {
+    const [{ statistics: _a, ...raw }, { statistics: _b, ...rolled }] = [
+      await call({ rollups: false }),
+      await call({ rollups: true }),
+    ];
+    assert.deepEqual(rolled, raw, name);
+  }
+  assert.ok((await Q.repoStars("example/app", { rollups: true })).points.length > 0, "there is something to compare");
+});
+
 test("every catalog query runs on the owned schema", { skip }, async () => {
   const { createApp } = await import("../../server/app.js");
   const app = createApp();
