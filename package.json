@@ -1,6 +1,6 @@
 {
   "name": "osphere",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-beta.1",
   "private": true,
   "description": "Open-source analytics for GitHub activity, built on ClickHouse.",
   "author": "Rahul V S",

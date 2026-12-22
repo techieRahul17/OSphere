@@ -4,14 +4,25 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.2.0-beta.1] - 2026-12-22
+
+The second test build of version 0.2: reads from daily rollups, and a monitor for drops in event coverage. The coverage alert passes its drill. Still open: response times under 800 ms at the 95th percentile, and the seven-day load from phase 1, both of which need a real cluster.
+
+### Added
+
+- `OSPHERE_ROLLUPS=on` reads trending, compare, star history and monthly flow from the daily rollups on your own cluster. The numbers are the same; CI compares both on a real ClickHouse. See ADR 0008.
+- Coverage monitor (`npm run ingest -- coverage`): compares each event type with its median over the previous 28 days and reports drops. The daily ingest workflow opens an issue when it finds one.
+
+### Fixed
+
+- The ingest command returns its real exit code on Windows, where it could abort with 127 after finishing.
+
 ## [0.2.0-alpha.1] - 2026-12-22
 
 The first test build of version 0.2: the loader for an owned ClickHouse cluster, and a refreshed interface. Still open before phase 1 is done: seven days of hourly loads on a real cluster without an unexplained gap.
 
 ### Added
 
-- `OSPHERE_ROLLUPS=on` reads trending, compare, star history and monthly flow from the daily rollups on your own cluster. The numbers are the same; CI compares both on a real ClickHouse. See ADR 0008.
-- Coverage monitor (`npm run ingest -- coverage`): compares each event type with its median over the previous 28 days and reports drops. The daily ingest workflow opens an issue when it finds one.
 - Explore opens with the day as a dial: 24 hours around a ring, stacked by event type, readable by pointing, touch or arrow keys.
 - SQL page: a list of the columns people use most, with notes on gaps; selecting one inserts it.
 - Compare: repository names at the end of their lines, and bars in the scorecard.
@@ -31,7 +42,6 @@ The first test build of version 0.2: the loader for an owned ClickHouse cluster,
 
 ### Fixed
 
-- The ingest command returns its real exit code on Windows, where it could abort with 127 after finishing.
 - The loader works on current ClickHouse servers. Its status query reused a column name as an alias, which they reject.
 - Rising owners no longer runs the account and repository names together.
 - Reloading an archive hour no longer counts it twice in the daily rollups. The loader now clears the hour from the rollups as well as from the raw events.
@@ -71,7 +81,8 @@ The first release: analytics for public GitHub activity on ClickHouse, with the 
 - Analytics windows end on 1 March 2026 because the public dataset's coverage drops after that date. See [ADR 0003](docs/adr/0003-fixed-data-end.md).
 - Merged pull requests are detected with `merged_at`, because the public dataset stopped filling the `merged` flag in 2024.
 
-[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.2.0-alpha.1...develop
+[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.2.0-beta.1...develop
+[0.2.0-beta.1]: https://github.com/techieRahul17/osphere/compare/v0.2.0-alpha.1...v0.2.0-beta.1
 [0.2.0-alpha.1]: https://github.com/techieRahul17/osphere/compare/v0.1.1...v0.2.0-alpha.1
 [0.1.1]: https://github.com/techieRahul17/osphere/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/techieRahul17/osphere/releases/tag/v0.1.0
