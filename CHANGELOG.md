@@ -4,6 +4,10 @@ All notable changes to OSphere are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.3.0-beta.1] - 2026-12-23
+
+A health score people can check, and a check of who gave the stars. The score averages five parts with equal weight; docs/health-score.md has the formula, the measured scales and the limits. Version 0.2 still waits for a production cluster (docs/roadmap.md).
+
 ### Added
 
 - Repository pages show a health score from 0 to 100: the plain average of review speed, merge rate, contributor growth, bus factor and release frequency. Every input is shown, and the query opens on the SQL page. `docs/health-score.md` has the formula; `GET /api/repo/{owner}/{name}/health` serves the same.
@@ -100,7 +104,8 @@ The first release: analytics for public GitHub activity on ClickHouse, with the 
 - Analytics windows end on 1 March 2026 because the public dataset's coverage drops after that date. See [ADR 0003](docs/adr/0003-fixed-data-end.md).
 - Merged pull requests are detected with `merged_at`, because the public dataset stopped filling the `merged` flag in 2024.
 
-[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.3.0-alpha.1...develop
+[Unreleased]: https://github.com/techieRahul17/osphere/compare/v0.3.0-beta.1...develop
+[0.3.0-beta.1]: https://github.com/techieRahul17/osphere/compare/v0.3.0-alpha.1...v0.3.0-beta.1
 [0.3.0-alpha.1]: https://github.com/techieRahul17/osphere/compare/v0.2.0-beta.1...v0.3.0-alpha.1
 [0.2.0-beta.1]: https://github.com/techieRahul17/osphere/compare/v0.2.0-alpha.1...v0.2.0-beta.1
 [0.2.0-alpha.1]: https://github.com/techieRahul17/osphere/compare/v0.1.1...v0.2.0-alpha.1
